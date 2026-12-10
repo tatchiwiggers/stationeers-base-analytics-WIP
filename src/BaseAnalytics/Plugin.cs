@@ -75,8 +75,8 @@ namespace BaseAnalytics
             s.RoomPollutantHighKPa = F("Rooms", "PollutantHighKPa", s.RoomPollutantHighKPa, "Pollutant (X) partial pressure above this alerts.");
             s.RoomN2OHighKPa = F("Rooms", "N2OHighKPa", s.RoomN2OHighKPa, "Nitrous oxide partial pressure above this alerts.");
             s.RoomVolatilesHighKPa = F("Rooms", "VolatilesHighKPa", s.RoomVolatilesHighKPa, "Volatiles above this, with oxygen present, alert as a fire risk.");
-            s.RoomTempLowC = F("Rooms", "TempLowC", s.RoomTempLowC, "Breathable rooms colder than this (Â°C) alert.");
-            s.RoomTempHighC = F("Rooms", "TempHighC", s.RoomTempHighC, "Breathable rooms hotter than this (Â°C) alert.");
+            s.RoomTempLowC = F("Rooms", "TempLowC", s.RoomTempLowC, "Breathable rooms colder than this (°C) alert.");
+            s.RoomTempHighC = F("Rooms", "TempHighC", s.RoomTempHighC, "Breathable rooms hotter than this (°C) alert.");
             s.LeakDropKPa = F("Rooms", "LeakDropKPa", s.LeakDropKPa, "A pressure drop this large ...");
             s.LeakWindowSeconds = F("Rooms", "LeakWindowSeconds", s.LeakWindowSeconds, "... within this many seconds counts as a leak.");
 
@@ -85,6 +85,7 @@ namespace BaseAnalytics
 
             s.BatteryLowRatio = F("Power", "BatteryLowRatio", s.BatteryLowRatio, "Draining batteries below this charge (0-1) alert.");
             s.BatteryEmptySoonMinutes = F("Power", "EmptySoonMinutes", s.BatteryEmptySoonMinutes, "Alert when draining batteries will be empty within this many minutes.");
+            s.CableWarnRatio = F("Power", "CableWarnRatio", s.CableWarnRatio, "Warn when a network carries this share (0-1) of its weakest cable's limit; above it cables burn out.");
 
             s.DeviceDamagedRatio = F("Devices", "DamagedRatio", s.DeviceDamagedRatio, "Devices past this share of damage (0-1) alert.");
             s.DeviceErrorAlerts = B("Devices", "ErrorAlerts", s.DeviceErrorAlerts, "Alert when a device's error light is on.");

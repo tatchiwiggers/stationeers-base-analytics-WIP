@@ -4,7 +4,7 @@
   <ModID>tatchiwiggers.baseanalytics</ModID>
   <Author>tatchiwiggers</Author>
   <Version>1.1.0</Version>
-  <Description>Live analytics for your base: atmosphere, pipes, power, devices, weather, vitals and plants, with alerts in game and on a local web dashboard. Single player.</Description>
+  <Description>A friendly mentor for new players. Base Analytics watches your base and tells you what is wrong, why, what to fix first, what to build next and how to build it, without playing for you or spoiling the game. In-game panel (F8), alert pop-ups, and a local web dashboard with diagnostics, explainers (pipes, valves, cables, smelting), build guides and item search. Single player.</Description>
   <Tags>
     <Tag>Utility</Tag>
   </Tags>

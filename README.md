@@ -1,20 +1,488 @@
-# Base Analytics (Stationeers mod)
+# Base Analytics
 
-Live analytics for your Stationeers base: atmosphere, pipes, power, devices, weather, vitals and plants. Alerts appear in game and on a local web dashboard.
+**A friendly mentor for new Stationeers players.** Base Analytics watches your base while you play. It tells you what's going wrong, why, what to fix first, what to build next and how to build it, without playing the game for you and without spoiling the fun of figuring things out.
 
-Status: early development (skeleton). Full context and the game API map are in [docs/DEV_NOTES.md](docs/DEV_NOTES.md).
+> Stationeers mod · Windows · single player · by **tatchiwiggers**
+> Current version: **1.1.0**
 
-## Build
+---
 
-Requirements: .NET 8 SDK and Stationeers installed.
+## Contents
+
+- [Why this mod exists](#why-this-mod-exists)
+- [The no-spoilers promise](#the-no-spoilers-promise)
+- [What you get](#what-you-get)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Your first five minutes](#your-first-five-minutes)
+- [Guide to every screen](#guide-to-every-screen)
+  - [In-game panel (F8) and pop-ups](#in-game-panel-f8-and-pop-ups)
+  - [Dashboard: Overview](#dashboard-overview)
+  - [Dashboard: Power](#dashboard-power)
+  - [Dashboard: Life support](#dashboard-life-support)
+  - [Dashboard: Diagnostics](#dashboard-diagnostics)
+  - [Dashboard: How-to](#dashboard-how-to)
+- [Every alert explained](#every-alert-explained)
+- [Settings](#settings)
+- [Troubleshooting](#troubleshooting)
+- [FAQ](#faq)
+- [Privacy and safety](#privacy-and-safety)
+- [Uninstalling](#uninstalling)
+- [For developers](#for-developers)
+- [Credits](#credits)
+
+---
+
+## Why this mod exists
+
+Stationeers is one of the most rewarding survival games out there, and one of the hardest to learn. Your air is a real gas mixture. Your pipes can burst, freeze or fill with liquid. A cable can burn out because a battery was charging. A dust storm on Mars can wreck your solar panels while you sleep.
+
+For a new player, that depth often turns into a wall:
+
+- Something stops working and you don't know **what** or **why**.
+- You know something is wrong, but not **what to fix first**.
+- You want to grow, but you don't know **what to build next**, or **which pipe, valve or cable** the job needs.
+- You spend an hour on the wiki instead of playing, get frustrated, and close the game.
+
+That last one is the real problem. Many players never get past their first few bases. They don't lack skill; they just get stuck too often without feedback and lose motivation.
+
+**Base Analytics exists to keep you playing.** It's the experienced friend sitting next to you who glances at your base and says:
+
+> "Your CO2 is climbing in room 2, and your filtration unit can't keep up. Also, your batteries will be empty in about 50 minutes, because nothing recharges them at night. Here's how a storm-proof solar setup works, if you want it."
+
+It explains. It points. **You** still decide, build and learn.
+
+## The no-spoilers promise
+
+Getting help shouldn't take away the joy of discovery. Base Analytics follows these rules:
+
+1. **It never plays for you.** It doesn't build, fix, open valves or change anything. It only reads your base and explains what it sees.
+2. **It never cheats.** No free items, no unlocked recipes, no changed difficulty. Your save plays exactly the same with or without the mod.
+3. **It only knows what the game knows.** Names, recipes and descriptions come from your own game's data files, the same information the in-game Stationpedia shows. The mod just puts it where you need it, when you need it.
+4. **It answers when you ask.** Recipes and build guides only appear when you click "How to build" or search for something. Nothing gets pushed at you.
+5. **It explains why, not just what.** Every alert says what's happening and why it matters, so next time you'll spot it yourself.
+
+The goal is for you to need the mod less and less as you play.
+
+## What you get
+
+| Feature | What it gives you |
+|---|---|
+| **In-game panel (F8)** | Base health score, power at a glance with a plain-English verdict, your top things to fix, and what to build next. |
+| **Pop-up alerts** | A small corner notice when something new goes wrong (low oxygen, a leak, a burst pipe, a storm coming...). |
+| **Web dashboard** | A full page in your browser at `http://localhost:8780`, ideal on a second screen, with five tabs: |
+| · Overview | Health score, all alerts, **🛠 Fix now** and **🏗 Build next** suggestions, your vitals, an event log. |
+| · Power | Charts and a diagnosis of every power network: what generates, what consumes, how long batteries last, whether cables are at risk. |
+| · Life support | Rooms (pressure, oxygen, CO2, temperature), pipe networks, plants, and devices that need attention. |
+| · Diagnostics | One click runs a full checkup and lists every check, including what **passed**, so you know what's fine too. |
+| · How-to | Search any item ("advanced furnace", "invar", "pressure regulator") and see how to get it. Plus explainers on pipes, valves, cables and smelting, and step-by-step build guides. |
+
+## Requirements
+
+- **Stationeers** on Windows (Steam).
+- **BepInEx 5.4.23.6** (the mod loader) and **StationeersLaunchPad 1.3.0** (the mod manager). The installer below sets both up for you.
+- A web browser for the dashboard (any modern one: Edge, Chrome, Firefox). It's optional: the in-game panel works without it.
+- Made for **single player**.
+
+## Installation
+
+### Option A: the installer (recommended)
+
+1. Download the latest `BaseAnalytics-v<version>.zip` from this repository's **Releases** page and unzip it anywhere, for example your Desktop.
+2. **Close Stationeers.**
+3. In the unzipped folder, right-click an empty space → **Open in Terminal** (or open PowerShell there) and run:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\install.ps1
+   ```
+
+   The installer:
+   - finds your Stationeers folder through Steam,
+   - installs BepInEx and StationeersLaunchPad if they're missing,
+   - copies the mod to `Documents\My Games\Stationeers\mods\BaseAnalytics`.
+
+   Useful options:
+
+   | Option | What it does |
+   |---|---|
+   | `-GameDir "D:\SteamLibrary\steamapps\common\Stationeers"` | Use this game folder if yours isn't found automatically. |
+   | `-DryRun` | Only show what would be done; change nothing. |
+   | `-Uninstall` | Remove the mod (BepInEx and StationeersLaunchPad stay). |
+
+4. Start Stationeers. The first start after installing BepInEx takes a little longer.
+5. In the StationeersLaunchPad window that appears at startup, make sure **Base Analytics** is enabled, then continue into the game.
+
+### Option B: manual install
+
+1. Install [BepInEx 5.4.23.6 (win_x64)](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6): unzip it into your Stationeers folder, next to `rocketstation.exe`.
+2. Install the [StationeersLaunchPad client v1.3.0](https://github.com/StationeersLaunchPad/StationeersLaunchPad/releases/tag/v1.3.0): unzip it into `Stationeers\BepInEx\plugins\`.
+3. Create the folder `Documents\My Games\Stationeers\mods\BaseAnalytics\` and put in it:
+   - `BaseAnalytics.dll`
+   - the `About` folder (with `About.xml` inside)
+4. Start the game and enable **Base Analytics** in StationeersLaunchPad.
+
+> **Tip:** if your Documents folder is in OneDrive, the mods folder is `OneDrive\Documents\My Games\Stationeers\mods\`. The installer handles this for you.
+
+### Updating
+
+Close the game and run the installer from the new zip (or replace the two files by hand). Your settings are kept.
+
+## Your first five minutes
+
+1. **Load a save** (or start a new one). The mod starts reading your base a few seconds after the world loads.
+2. Press **F8**. A panel opens with your base health score and the most important things to fix. Press F8 again to close it.
+3. Open **http://localhost:8780** in your browser. The dashboard fills in by itself and refreshes every 2 seconds.
+4. Look at **🛠 Fix now** on the Overview tab. Start with item 1: the list is sorted by urgency.
+5. When a suggestion has a **How to build ▸** or **Explain ▸** button, click it. You'll get the parts you need (with their real in-game names), where to make each one, the steps, and the mistakes to avoid.
+6. Once things are stable, open the **Diagnostics** tab and press **▶ Run diagnostics** for a full checkup.
+
+## Guide to every screen
+
+### In-game panel (F8) and pop-ups
+
+The panel shows:
+
+- **Score and grade:** your base health from 0 to 100 (A ≥ 90, B ≥ 75, C ≥ 60, D ≥ 40, F below). Every active problem lowers it; critical problems lower it most.
+- **Power:** watts used vs generated, battery level, and a one-line verdict (see [Power](#dashboard-power) for what each verdict means).
+- **Rooms, pipes, you, weather:** one line each.
+- **Fix now:** your top five actions, numbered by urgency, each with a short reason.
+- **Build next:** your top three suggestions for growing the base.
+- The dashboard address, as a reminder.
+
+**Pop-ups** appear in the corner when a new problem starts. They disappear after a few seconds and never block your controls. You can turn them off or change how long they stay in [Settings](#settings).
+
+The panel doesn't react to F8 while you're typing (chat, labels, computers), so it never gets in your way.
+
+### Dashboard: Overview
+
+- **Base health:** the score ring and a score per category (Atmosphere, Pipes, Power, Devices, Weather, Player, Plants).
+- **Alerts:** everything currently wrong, most serious first. Red = critical (act now), yellow = warning (act soon), grey = info.
+- **🛠 Fix now:** problems grouped into actions and ranked. For example, several rooms with high CO2 become one action: "Scrub CO2 in room #2, #5…". The reason under each action tells you what's going on and what usually fixes it.
+- **🏗 Build next:** what would make your base safer or more self-sufficient, based on what it has and what it lacks (no solar? small battery bank? no filtration? no greenhouse?).
+- **You:** food, water, health and suit status.
+- **World:** save name, planet, day, counts of rooms, pipes, devices and plants, and the mod version.
+- **Event log:** when each alert started and cleared.
+
+### Dashboard: Power
+
+The **Power diagnosis** gives each network a status:
+
+| Status | Meaning |
+|---|---|
+| **OK** | Generators cover what the devices use. |
+| **Charging** | Generators cover use and the extra goes into batteries. |
+| **On batteries** | Devices are running from stored power. Normal at night with solar panels; a problem if it never stops. |
+| **Deficit** | Generation is lower than use, **and nothing will refill the batteries**. They're draining day and night; the verdict says roughly when they'll be empty. |
+| **Shortage** | Not enough power right now. Devices are switching off. |
+| **Idle** | Nothing on this network uses power. |
+
+Each network card shows its generators, its biggest consumers, its batteries, and links to the networks it feeds or is fed by (through batteries, transformers or APCs).
+
+> **Why does my battery's "demand" look huge in the game?** A charging battery asks the network for all the room it has left, which can be hundreds of kilowatts. Base Analytics counts charging separately, so a battery that's just filling up isn't reported as a shortage.
+
+### Dashboard: Life support
+
+- **Breathable rooms chart:** average oxygen, temperature, pressure and health score over time.
+- **Rooms table:** every room with pressure, O2, CO2, temperature and gas warnings. A room counts as **breathable** when it has at least 50 kPa of pressure and 5 kPa of oxygen. Breathable rooms get the strict air checks; airlocks and vacuum rooms don't spam you.
+- **Pipe networks:** pressure, temperature, how close the pipes are to bursting, burst/damaged pieces and liquid in gas pipes.
+- **Plants:** each plant's state and, if it's struggling, why (dry, cold, hot, suffocating, bad gas, wrong pressure…).
+- **Devices needing attention:** devices with an error light, broken, damaged, or without power.
+
+### Dashboard: Diagnostics
+
+Press **▶ Run diagnostics** for a full checkup. Each check shows **✓ pass**, **i info**, **! warning** or **✗ problem**, with a sentence of detail:
+
+| Group | Checks |
+|---|---|
+| Power | Generation covers use · batteries last through the night · cables can carry the load · solar panels survive storms · battery charge |
+| Life support | A breathable room exists · air is safe to breathe · room temperature · something removes CO2 · pressure and leaks · fires |
+| Pipes | No burst pipes · pressure within pipe limits · no liquid in gas pipes · no damaged pipes |
+| Devices | Devices working · nothing broken or damaged |
+| You | Food, water and health · suit air and battery · plants healthy / food supply |
+
+Checks with an **Explain ▸** or **How to build ▸** button link to the matching explainer or guide.
+
+### Dashboard: How-to
+
+**Search** ("How do I build…?"): type an item and press Search. Each result shows:
+
+- what it is, in the game's own words,
+- **how to get it:** which kit builds it, which machine makes the kit, the ingredients, and whether the machine needs an upgrade first,
+- for alloys (Invar, Electrum, Steel…), the **temperature and pressure window** the furnace needs,
+- for machines, **what they can make**,
+- other shapes of the same part (corner, T junction…) in one line instead of a cluttered list,
+- related explainers.
+
+**What's the difference?** explainers, with in-game names, the game's own descriptions and how to get each part:
+
+| Explainer | Covers |
+|---|---|
+| Pipes | Regular vs insulated vs liquid pipes, radiators and pipe heaters, burst limits, why liquid and ice damage gas pipes. |
+| Valves, regulators and pumps | Valve, digital valve, one-way valve, pressure regulator vs back pressure regulator, volume and turbo pumps, condensation/expansion/purge valves, and a "which one do I need?" cheat sheet. |
+| Cables | Normal vs heavy cable limits, why one normal piece weakens a whole heavy line, fuses and transformers. |
+| Smelting | Arc furnace vs furnace vs advanced furnace, and what goes wrong at the wrong temperature. |
+
+**Build guides**, step by step:
+
+| Guide | What it covers |
+|---|---|
+| Solar power that survives storms | Heavy (storm-resistant) panels, how to unlock them, the alloys they need, and how to wire panels to a battery. |
+| Battery storage | How much you need to get through the night. |
+| Filtration | Removing CO2 and pollutants, and checking why an existing unit isn't keeping up. |
+| Greenhouse | Steady food that also turns CO2 into oxygen. |
+| Heating / Cooling | Keeping breathable rooms comfortable. |
+| Power check / Power deficit | Finding why a device has no power, and closing a generation gap. |
+| Gas sensor | Letting logic react before things go wrong. |
+
+## Every alert explained
+
+| Alert | What it means | What usually fixes it |
+|---|---|---|
+| **Fire** | Something is burning in a room. | Get out, vent the room or remove the oxygen. |
+| **Low pressure / low O2** (breathable room) | Not enough air or oxygen to breathe safely (below 20 kPa, or O2 below 16 kPa). | Find the leak, top up oxygen. |
+| **High pressure** | Above 607.95 kPa, the game's safe maximum for rooms. | Vent gas out; check regulators. |
+| **Leak** | Pressure dropped quickly (10 kPa within 10 s). | Look for an open door, airlock or broken wall or window. |
+| **High CO2** | CO2 above 2 kPa. You'll feel it soon. | Filtration (with a CO2 filter), or plants. |
+| **Pollutant / N2O / Volatiles** | Toxic or flammable gas in a breathable room. Volatiles plus oxygen are a fire risk. | Filter it out; find where it comes from. |
+| **Cold / Hot** | A breathable room is outside 5–40 °C. | Heater, cooler or air conditioner. |
+| **Burst pipe** | A pipe piece broke and is leaking. | Replace it; find out why (pressure? liquid? ice?). |
+| **Pipe under strain** | Pressure difference above 80% of what the pipe holds. | Lower pressure or temperature before it bursts. |
+| **Liquid in a gas pipe** | Gas condensed into liquid. Above 2% the game damages the pipe. | Insulate, or drain with a condensation valve. |
+| **Damaged pipes** | Pipes losing health. | Repair or replace. |
+| **Not enough power** | Devices need more than the network can give. | More generation, fewer devices. |
+| **Power deficit** | Generation is lower than use and nothing recharges the batteries. | Add generation (e.g. solar) or cut use. |
+| **Cables near their limit** | Power flowing on a network is close to its weakest cable's limit; above it, a cable piece burns out. Battery charging counts. | Replace normal cable pieces with heavy cable, or split the load with a transformer. |
+| **Batteries low / empty soon** | Batteries are draining and will run out. | Same as deficit; turn things off meanwhile. |
+| **Device error / broken / damaged** | A device's error light is on (often: no power), or it's broken or damaged. | Check power, settings and inputs; repair. |
+| **Storm coming / running** | Weather event scheduled or in progress. | Get inside; protect solar panels. |
+| **Food / water / health low** | You need to eat, drink or heal. | Do it before it becomes critical. |
+| **Suit air / battery low** | Your suit is running out. | Refill or recharge, or go inside. |
+| **Plant dead / struggling** | A plant died, or something is wrong around it (and what). | Water, light, temperature, CO2, pressure. |
+
+To avoid false alarms, a problem has to last **6 seconds** (30 for plants) before it alerts.
+
+## Settings
+
+Settings live in the BepInEx config file, created the first time the game runs with the mod:
+
+```
+<Stationeers folder>\BepInEx\config\tatchiwiggers.baseanalytics.cfg
+```
+
+Open it with Notepad **while the game is closed**, change a value and save. Every setting has a description in the file.
+
+| Section | Setting | Default | What it does |
+|---|---|---|---|
+| Panel | `Hotkey` | `F8` | Opens and closes the in-game panel. |
+| Panel | `Toasts` | `true` | Pop-up alerts in the corner. |
+| Panel | `ToastInfoAlerts` | `false` | Also pop up low-importance alerts. |
+| Panel | `ToastSeconds` | `7` | How long pop-ups stay. |
+| Dashboard | `Enabled` | `true` | Serve the web dashboard. |
+| Dashboard | `Port` | `8780` | Dashboard address `http://localhost:<port>/`. |
+| Collector | `EveryTicks` | `4` | Read the base every N game ticks (1 tick = 0.5 s, so 4 = every 2 s). |
+| Alerts | `HoldSeconds` / `PlantHoldSeconds` | `6` / `30` | How long a problem must last before it alerts. |
+| Rooms | `PressureLowKPa` / `PressureHighKPa` | `20` / `607.95` | Room pressure limits. |
+| Rooms | `O2LowKPa` | `16` | Minimum oxygen partial pressure. |
+| Rooms | `CO2HighKPa` | `2` | Maximum CO2. |
+| Rooms | `PollutantHighKPa` / `N2OHighKPa` / `VolatilesHighKPa` | `0.5` / `5` / `5` | Toxic and flammable gas limits. |
+| Rooms | `TempLowC` / `TempHighC` | `5` / `40` | Comfort range in °C. |
+| Rooms | `LeakDropKPa` / `LeakWindowSeconds` | `10` / `10` | What counts as a leak. |
+| Pipes | `DamagedRatio` | `0.5` | Pipe damage share that alerts. |
+| Pipes | `LiquidInGasRatio` | `0.02` | Liquid share in a gas pipe that alerts (the game damages pipes above 0.02). |
+| Power | `BatteryLowRatio` | `0.2` | Battery charge that counts as low. |
+| Power | `EmptySoonMinutes` | `10` | Warn when batteries will be empty this soon. |
+| Power | `CableWarnRatio` | `0.8` | Warn when a network carries this share of its weakest cable's limit. |
+| Devices | `DamagedRatio` | `0.5` | Device damage share that alerts. |
+| Devices | `ErrorAlerts` | `true` | Alert on device error lights. |
+| Player | `FoodLow` / `WaterLow` / `HealthLow` | `0.2` / `0.2` / `0.5` | Your vitals thresholds (0–1). |
+| Player | `SuitAirLowKPa` / `SuitBatteryLow` | `500` / `0.2` | Suit thresholds. |
+| Weather | `StormAlerts` | `true` | Storm warnings. |
+
+To go back to the defaults, delete the file; it's recreated on the next start.
+
+## Troubleshooting
+
+Start with the log: almost every problem shows up there.
+
+> **Where's the log?** `%USERPROFILE%\AppData\LocalLow\Rocketwerkz\rocketstation\Player.log`
+> Paste that path into the File Explorer address bar and open the file. Search it for `BaseAnalytics`. (BepInEx's own `LogOutput.log` doesn't contain the mod's messages; the game's Player.log does.)
+
+A healthy start looks like this:
+
+```
+[BaseAnalytics] v1.1.0 loaded
+[BaseAnalytics] dashboard at http://localhost:8780/
+[BaseAnalytics] catalog: ... items from game data
+[BaseAnalytics] facts: ... kits, ... solar panels (... storm-proof), ... windows (...), cable limits ...
+```
+
+The `facts:` line appears after you load a world.
+
+Messages that point to a problem:
+
+| Log message | What it means | What to do |
+|---|---|---|
+| `failed to start` | The mod couldn't start at all. | Check that BepInEx and StationeersLaunchPad match the versions in [Requirements](#requirements); reinstall the mod. Include the full message in a bug report. |
+| `dashboard could not start on port 8780` | Something else uses that port, or Windows blocked it. | Change `Port` in [Settings](#settings) (e.g. `8781`). |
+| `could not read game data` | The help content can't read the game's data files. | Verify the game files in Steam. Search and guides show code names until this works. |
+| `... failed:` (from the collector) | One part of the base couldn't be read this time. | Usually harmless and temporary. If it repeats constantly, please report it with the message. |
+
+### The dashboard says "This site can't be reached" / ERR_CONNECTION_REFUSED
+
+- **Is the game running?** The dashboard lives inside the game. It only works while Stationeers is open, from the main menu on.
+- **Is the mod enabled?** Check the StationeersLaunchPad list at startup.
+- **Right address?** `http://localhost:8780/`, with `http`, not `https`.
+- **Another program on port 8780?** The log will say the dashboard couldn't start. Change `Port` in [Settings](#settings) and use the new address.
+- **Turned off?** Check `Dashboard → Enabled = true` in the config.
+
+### The dashboard says "No world loaded"
+
+That's normal on the main menu. Load a save; the page fills in by itself within a few seconds.
+
+### The dashboard says "Can't reach the game"
+
+The game was closed or crashed, or the mod stopped. Start the game again; the page reconnects on its own (no need to refresh).
+
+### F8 does nothing
+
+- You need to be **in a world**, not on the main menu.
+- F8 is ignored while you're typing in a text field.
+- Another mod may use F8: change `Hotkey` in the config (e.g. `F9`).
+- Check the log for `BaseAnalytics` errors.
+
+### Base Analytics isn't in the StationeersLaunchPad list
+
+- The folder must be `Documents\My Games\Stationeers\mods\BaseAnalytics\` (or the OneDrive equivalent), containing `BaseAnalytics.dll` and `About\About.xml`. A common mistake is an extra folder level (`mods\BaseAnalytics\BaseAnalytics\…`).
+- BepInEx must be in the game folder (there should be a `winhttp.dll` next to `rocketstation.exe`) and StationeersLaunchPad in `BepInEx\plugins\`. Re-running the installer fixes both.
+
+### The game doesn't start, or starts without any mods
+
+- Make sure you installed the **win_x64** build of BepInEx **5.4.23.6**, not BepInEx 6.
+- Verify the game files in Steam, then re-run the installer.
+- To start the game with no mods at all, temporarily rename `winhttp.dll` in the game folder.
+
+### Names show up as code names (like `StructurePipeStraight`)
+
+The game data is still loading (it takes a few seconds after startup) or couldn't be read. Wait a moment and reopen the guide. If it persists, look for `could not read game data` in the log.
+
+### "Shown once a world is loaded" in an explainer
+
+Some kits are only known after a world has loaded, because that's when the game links kits to the structures they build. Load a save and reopen the explainer.
+
+### The power numbers look different from the game's
+
+- The game counts a **charging battery** as huge demand; Base Analytics counts charging separately, so its "used" is what your devices really use.
+- "Generators feeding this network" counts the network and everything feeding it through batteries and transformers; "all your generators together" counts every network. Both are right; they measure different things.
+- Solar makes nothing at night and less during storms, so numbers change with the day.
+
+### I get too many (or too few) alerts
+
+Every threshold is configurable. For example, raise `HoldSeconds` to ignore short blips, or keep `ToastInfoAlerts = false` so only important problems pop up. See [Settings](#settings).
+
+### Can I see the dashboard on my phone or another PC?
+
+Not by default, on purpose: the dashboard only answers this PC (see [Privacy and safety](#privacy-and-safety)). Use a second monitor, or a browser window next to the game.
+
+### Reporting a bug
+
+Open an issue on this repository with:
+
+1. what you did and what you expected,
+2. your mod version (on the dashboard's World card as "Mod v…", or in `About.xml`),
+3. the `BaseAnalytics` lines from `Player.log`,
+4. a screenshot if it's visual.
+
+## FAQ
+
+**Does it work in multiplayer?**
+It's designed and tested for single player.
+
+**Will it change or break my save?**
+No. It only reads. Nothing is written to your save, and you can remove it anytime.
+
+**Does it slow the game down?**
+It reads your base every 2 seconds, off the main game thread, and the dashboard is a lightweight page. You shouldn't notice it.
+
+**Will it spoil the game?**
+Only if you ask it to. See [the no-spoilers promise](#the-no-spoilers-promise). Everything it shows is available in-game; it just saves you digging.
+
+**Is the advice always right?**
+The rules are based on the game's own code and data (pipe limits, cable limits, storm behaviour, recipes), and the numbers come from your live base. Still, Stationeers is deep and bases get creative: treat the mod as a knowledgeable friend, not an oracle. If something looks wrong, please report it.
+
+**Which planets does it support?**
+All of them. Planet-specific advice, like Mars dust storms damaging solar panels, follows the game's own weather and storm rules.
+
+## Privacy and safety
+
+- The dashboard runs **only on your PC** (`localhost`). It refuses connections from other machines.
+- The mod **never connects to the internet**: no telemetry, no accounts, no tracking.
+- It only reads data. It doesn't change your game or your files, apart from its own settings file.
+- Game information comes from your own Stationeers install at runtime; this repository contains no game files.
+
+## Uninstalling
+
+- **Installer:** `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall`
+- **By hand:** delete `Documents\My Games\Stationeers\mods\BaseAnalytics\`.
+
+This leaves BepInEx and StationeersLaunchPad in place for your other mods. To turn every mod off, delete `winhttp.dll` from the game folder; to remove them completely, also delete the `BepInEx` folder.
+
+## For developers
+
+Contributions and forks are welcome. Here's how it's put together.
+
+### Build
+
+Requirements: **.NET 8 SDK** and Stationeers installed (the build references the game's own assemblies from your install; none are committed).
 
 ```powershell
 ./scripts/fetch-libs.ps1                       # downloads BepInEx + StationeersLaunchPad into ./libs (not committed)
-dotnet build src/BaseAnalytics -c Release      # if the game is elsewhere: -p:StationeersDir="D:\...\Stationeers"
+dotnet build src/BaseAnalytics -c Release      # game elsewhere? add -p:StationeersDir="D:\...\Stationeers"
+dotnet test tests/BaseAnalytics.Tests          # unit tests (no game needed)
+./scripts/deploy.ps1                           # build and copy to your mods folder (close the game first)
 ```
 
-## Install (for testing)
+`scripts/package.sh` builds a release zip (mod + installer + instructions) in `dist/`.
 
-1. Install [BepInEx 5.4.23.6 win_x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6) into the Stationeers folder, next to `rocketstation.exe`.
-2. Install the [StationeersLaunchPad client v1.3.0](https://github.com/StationeersLaunchPad/StationeersLaunchPad/releases/tag/v1.3.0) into `BepInEx\plugins\`.
-3. Copy `mod\About` and `BaseAnalytics.dll` to `Documents\My Games\Stationeers\mods\BaseAnalytics\`.
+### Project layout
+
+| Path | What's there |
+|---|---|
+| `src/BaseAnalytics.Core/` | All rules and logic, with **no game dependencies**: alerts, health score, power diagnosis, Fix now / Build next, diagnostics, guides, explainers, search, the game-data catalog, JSON. Fully unit-tested. |
+| `src/BaseAnalytics/` | The game side: plugin entry point, the collector that reads the base, in-game panel, local web server, runtime facts read from game prefabs, and the dashboard page (`web/index.html`). |
+| `tests/BaseAnalytics.Tests/` | xUnit tests. Tests that need game data use your local install and pass trivially when it isn't present. |
+| `mod/About/About.xml` | Mod metadata for StationeersLaunchPad. |
+| `scripts/` | Installer, deploy, packaging and library download scripts. |
+| `docs/DEV_NOTES.md` | Detailed developer notes: game API map, threading, verified game mechanics (pipe and cable limits, storms, batteries), design decisions. |
+
+### How it works
+
+1. A Harmony postfix on the game's power tick takes a **snapshot** of the base every few ticks (rooms, pipes, power networks, devices, player, plants, weather).
+2. The core turns the snapshot into **alerts** (each must persist before it fires), a **health score**, a **power diagnosis**, and ranked **Fix now / Build next** suggestions.
+3. The in-game panel and the dashboard show the latest result. The dashboard polls a small JSON API on localhost:
+
+| Endpoint | Returns |
+|---|---|
+| `/api/state` | Latest snapshot, alerts, score, suggestions, power diagnosis. |
+| `/api/history` | Recent history for the charts. |
+| `/api/diagnostics` | Full checklist (computed on request). |
+| `/api/guides` | Build guides with parts, steps and tips. |
+| `/api/topics` | Explainers. |
+| `/api/search?q=` | Item search. |
+| `/api/facts` | Facts read from the game's prefabs (storm-proof panels, cable limits…). |
+
+4. Help content (names, descriptions, recipes) is read at runtime from the player's own `StreamingAssets` folder, and kit mappings and limits from the loaded prefabs. No game data is ever copied into the repository.
+
+### Ground rules
+
+- Never commit game files or decompiled game code (`.gitignore` blocks DLLs, `libs/` and `decomp/`).
+- Keep logic in `BaseAnalytics.Core` and covered by tests; keep the game side thin.
+- Base every rule on something verifiable in the game's code or data, and note it in `docs/DEV_NOTES.md`.
+- Keep the voice friendly and explain *why*. The audience is new players.
+
+## Credits
+
+- **Author:** tatchiwiggers
+- Built on [BepInEx](https://github.com/BepInEx/BepInEx), [Harmony](https://github.com/pardeike/Harmony) and [StationeersLaunchPad](https://github.com/StationeersLaunchPad/StationeersLaunchPad).
+- [Stationeers](https://store.steampowered.com/app/544550/Stationeers/) is made by RocketWerkz. This is an unofficial fan mod, not affiliated with or endorsed by RocketWerkz.
+
+*Have fun out there, and don't forget to check your CO2.*

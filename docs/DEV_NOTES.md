@@ -11,9 +11,16 @@ A **single-player** Stationeers mod that reports everything happening in the pla
 - weather, player vitals, plants, storage
 
 Alerts appear **both in game** (panel + toasts) and in a **local web dashboard**.
-It is published on the **Steam Workshop**.
+The intended release channel is the **Steam Workshop** (not uploaded yet).
 
-The owner accepted all of these feature ideas, in this order:
+**Purpose:** help new players learn Stationeers without getting stuck and losing motivation, and without
+spoiling the game. The mod only reads and explains: it never changes the game, and recipes and guides only
+appear when the player asks. Help content comes from the player's own game data at runtime. The README is
+the player-facing description; keep its voice (friendly, explains *why*).
+
+The owner accepted all of these feature ideas, in this order. The version numbers are the original plan:
+the learner features (power diagnosis, Fix now / Build next, guides, explainers, search, diagnostics) shipped
+first as 1.0.1–1.1.0 (see `CHANGELOG.md`), so the items below from "v1.1" on are still to do.
 
 | Release | Features |
 |---|---|
@@ -22,14 +29,19 @@ The owner accepted all of these feature ideas, in this order:
 | v1.2 | IC10-readable values, phone notifications (ntfy / Discord webhook), CSV export |
 | v2 | live base map heatmap, pipe network diagram, greenhouse analytics, resource economy, daily report, streaks/milestones, storm warnings polish |
 
-Status: **v1.0.0 written** (collector, alerts, health score, F8 panel + toasts, web dashboard, unit tests).
-v0.1.0 was confirmed loading in game on the gaming PC. Development now happens on the gaming PC itself
+Status: **v1.1.0** (see `CHANGELOG.md`). On top of v1: power diagnosis, Fix now / Build next, build guides,
+explainers, item search, on-demand diagnostics, cable-overload alert, dashboard tabs.
+v0.1.0 to v1.0.3 were confirmed working in game; v1.0.4 and v1.1.0 still need an in-game check.
+Development now happens on the gaming PC itself
 (Windows, .NET 8 SDK), so builds are tested in game directly.
 
 ### Code layout
 
-- `src/BaseAnalytics.Core/`: game-independent logic (snapshot model, `AlertEngine`, `HealthScore`, `History`/`Analyzer`, JSON). No game references.
-- `src/BaseAnalytics/`: the mod. `Collector` (reads the game), `Overlay` (OnGUI panel + toasts), `WebServer` (HttpListener), `Plugin` (entry point + config), `web/index.html` (embedded dashboard).
+- `src/BaseAnalytics.Core/`: game-independent logic. No game references.
+  - Model and analysis: `Snapshot`, `Settings`, `AlertEngine`, `HealthScore`, `History`/`Analyzer`, `PowerDiagnosis`, `NextSteps` (Fix now / Build next), `Diagnostics` (checklist).
+  - Help content: `Catalog` (names, descriptions, recipes from the game's data files), `GameFacts` (facts read from prefabs), `Guides` (build guides), `Topics` (explainers), `Lookup` (item search).
+  - JSON: `Json` (writer), `StateJson`, `GuideJson`.
+- `src/BaseAnalytics/`: the mod. `Collector` (reads the game), `GameKnowledge` (loads the catalog at startup, reads prefab facts once in a world), `Overlay` (OnGUI panel + toasts), `WebServer` (HttpListener), `Plugin` (entry point + config), `web/index.html` (embedded dashboard).
   Core sources are compiled into the mod DLL, so the mod ships as one file.
 - `tests/BaseAnalytics.Tests/`: xUnit tests for Core (`dotnet test tests/BaseAnalytics.Tests`).
 - `scripts/deploy.ps1`: build and copy into this PC's mods folder (game must be closed).

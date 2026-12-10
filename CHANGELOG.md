@@ -1,0 +1,44 @@
+# Changelog
+
+All notable changes to Base Analytics. Versions follow `mod/About/About.xml`.
+
+## 1.1.0
+
+**Learn by asking: search, explainers and a full checkup.**
+
+- **New dashboard tabs:** Overview, Power, Life support, Diagnostics and How-to, so the page is no longer one long scroll. The tab is kept in the address (e.g. `#howto`), so a refresh stays on it.
+- **How-to search:** type any item ("advanced furnace", "invar", "pressure regulator") to see the game's description, the kit that builds it, the machine and ingredients for that kit, alloy temperature/pressure windows, and what a machine can make. Shapes of one structure (corner, T junction…) are folded into a single result.
+- **"What's the difference?" explainers:** pipes (regular, insulated, liquid; burst limits; why liquid and ice damage gas pipes), valves/regulators/pumps (with a "which one do I need?" cheat sheet), cables/fuses/transformers, and smelting (arc furnace vs furnace vs advanced furnace).
+- **Run diagnostics:** an on-demand checklist across power, cables, batteries, storm readiness, air, temperature, CO2 removal, leaks, fires, pipes, devices, vitals and plants. It shows what passed as well as what failed, with links to the matching explainer or guide.
+- **New alert: cables near their limit.** Warns when the power flowing on a network approaches its weakest cable's burn-out limit (battery charging included), and says when a few normal cable pieces are weakening a heavy line. New setting `Power.CableWarnRatio` (default 0.8).
+- Game descriptions now show real item names instead of internal ids.
+- Item names come only from the game's item list, so tutorial text no longer appears as search results.
+- Fixed the degree sign in the temperature settings' descriptions (it showed as "Â°C").
+
+## 1.0.4
+
+**Build guides for new players.**
+
+- **"How to build ▸"** on Fix now and Build next suggestions opens a guide: parts with real in-game names, what each part does, where to make it (machine, tier, ingredients, furnace temperature/pressure window), steps and tips.
+- Guides: storm-proof solar, battery storage, filtration (build, and why an existing unit isn't keeping up), greenhouse, heating, cooling, unpowered devices, power deficit, gas sensor.
+- The solar guide covers Mars dust storms: heavy (storm-resistant) panels, how to unlock them, the alloys they need, and when a sealed glass room protects regular panels.
+- Names and recipes are read at startup from the game's own data files; kit mappings and solar/window facts are read from prefabs once a world is loaded.
+- Clearer power wording: "generators feeding this network" versus "all your generators together", with a generators/wind breakdown.
+
+## 1.0.3
+
+- **🛠 Fix now** and **🏗 Build next** boxes on the dashboard and in the F8 panel. Alerts are grouped into ranked actions ("Scrub CO2 in room #2, #5…"), and Build next suggests what the base lacks (solar, battery reserve, filtration, heating/cooling, gas sensor, greenhouse, and weak wind turbines worth replacing).
+
+## 1.0.2
+
+- New **Deficit** power status and alert: generation is below use and nothing will refill the batteries (no solar upstream), with an estimate of when they'll be empty. Replaces the misleading "on batteries at night" wording for bases without solar.
+
+## 1.0.1
+
+- **Power diagnosis** per network: status, generators, biggest consumers, batteries, and links between networks.
+- Fixed a false "power shortage": the game counts a charging battery's free capacity as demand. Charging is now reported separately.
+
+## 1.0.0
+
+- First full release: base data collector (rooms, pipes, power, devices, weather, player, plants), alerts with root-cause hints, base health score, F8 panel with pop-up alerts, and the local web dashboard.
+- One-step Windows installer (`install.ps1`) and packaging script.
