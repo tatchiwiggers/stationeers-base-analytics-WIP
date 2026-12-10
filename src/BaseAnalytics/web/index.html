@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Base Analytics</title>
+<style>
+  :root {
+    --bg: #0c1016; --panel: #141a23; --panel2: #1a2230; --line: #263142; --text: #e6ebf2; --muted: #8b97a8;
+    --good: #5ee38b; --ok: #b5e35e; --warn: #ffc04d; --bad: #ff6b6b; --info: #7fb8ff; --accent: #4fc3f7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 20px; padding: 14px 22px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 2; }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: .3px; }
+  header .world { color: var(--muted); }
+  header .spacer { flex: 1; }
+  .status { font-size: 12px; color: var(--muted); }
+  .status.live::before { content: "●"; color: var(--good); margin-right: 6px; }
+  .status.off::before { content: "●"; color: var(--bad); margin-right: 6px; }
+  main { padding: 18px 22px 40px; display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+  .card h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); font-weight: 600; }
+  .span3 { grid-column: span 3; } .span4 { grid-column: span 4; } .span5 { grid-column: span 5; } .span6 { grid-column: span 6; } .span7 { grid-column: span 7; } .span8 { grid-column: span 8; } .span12 { grid-column: span 12; }
+  @media (max-width: 1100px) { .span3, .span4, .span5, .span6, .span7, .span8 { grid-column: span 12; } }
+  .score { display: flex; align-items: center; gap: 18px; }
+  .ring { width: 110px; height: 110px; }
+  .cats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; flex: 1; font-size: 12px; }
+  .cat { display: flex; justify-content: space-between; gap: 8px; }
+  .bar { height: 4px; background: var(--panel2); border-radius: 2px; margin-top: 2px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; }
+  .kv span:nth-child(odd) { color: var(--muted); }
+  .alerts { display: flex; flex-direction: column; gap: 8px; max-height: 430px; overflow: auto; }
+  .alert { border-left: 4px solid var(--info); background: var(--panel2); padding: 8px 10px; border-radius: 6px; }
+  .alert.critical { border-color: var(--bad); } .alert.warning { border-color: var(--warn); }
+  .alert .t { font-weight: 600; } .alert .h { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .alert .m { color: var(--muted); font-size: 11px; float: right; }
+  .empty { color: var(--good); padding: 10px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; padding: 4px 8px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
+  td { padding: 4px 8px; border-bottom: 1px solid #1c2531; white-space: nowrap; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .scroll { max-height: 340px; overflow: auto; }
+  .bad { color: var(--bad); } .warn { color: var(--warn); } .good { color: var(--good); } .muted { color: var(--muted); }
+  .chart { width: 100%; height: 170px; display: block; }
+  .legend { font-size: 11px; color: var(--muted); display: flex; gap: 14px; margin-top: 4px; }
+  .legend i { display: inline-block; width: 10px; height: 3px; margin-right: 5px; vertical-align: middle; }
+  .vitals { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+  .vital .lbl { color: var(--muted); font-size: 12px; } .vital .val { font-size: 20px; font-weight: 600; }
+  .log { font-size: 12px; max-height: 260px; overflow: auto; }
+  .log div { padding: 2px 0; border-bottom: 1px solid #1c2531; }
+  .pill { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 8px; background: var(--panel2); color: var(--muted); }
+  #offline { display: none; grid-column: span 12; text-align: center; padding: 60px 20px; color: var(--muted); }
+  #offline h2 { color: var(--text); text-transform: none; font-size: 20px; letter-spacing: 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Base Analytics</h1>
+  <div class="world" id="world">-</div>
+  <div class="spacer"></div>
+  <div class="status" id="status">connecting…</div>
+</header>
+<main>
+  <div id="offline" class="card">
+    <h2>No world loaded</h2>
+    <p id="offlineMsg">Load a save in Stationeers and this page fills in by itself.</p>
+  </div>
+
+  <section class="card span4 live">
+    <h2>Base health</h2>
+    <div class="score">
+      <canvas class="ring" id="ring" width="220" height="220"></canvas>
+      <div class="cats" id="cats"></div>
+    </div>
+  </section>
+
+  <section class="card span8 live">
+    <h2>Alerts <span class="pill" id="alertCount">0</span></h2>
+    <div class="alerts" id="alerts"></div>
+  </section>
+
+  <section class="card span6 live">
+    <h2>Power (whole base)</h2>
+    <canvas class="chart" id="chartPower"></canvas>
+    <div class="legend"><span><i style="background:#4fc3f7"></i>available</span><span><i style="background:#ff9a4d"></i>demand</span><span><i style="background:#5ee38b"></i>generated</span><span><i style="background:#c792ea"></i>battery % (right)</span></div>
+  </section>
+
+  <section class="card span6 live">
+    <h2>Breathable rooms (average)</h2>
+    <canvas class="chart" id="chartAir"></canvas>
+    <div class="legend"><span><i style="background:#7fb8ff"></i>O2 kPa</span><span><i style="background:#ffc04d"></i>temp °C</span><span><i style="background:#8b97a8"></i>pressure kPa ÷ 10</span><span><i style="background:#5ee38b"></i>health score</span></div>
+  </section>
+
+  <section class="card span4 live">
+    <h2>You</h2>
+    <div class="vitals" id="vitals"></div>
+  </section>
+
+  <section class="card span4 live">
+    <h2>World</h2>
+    <div class="kv" id="worldkv"></div>
+  </section>
+
+  <section class="card span4 live">
+    <h2>Event log</h2>
+    <div class="log" id="log"></div>
+  </section>
+
+  <section class="card span12 live">
+    <h2>Power networks</h2>
+    <div class="scroll"><table id="powerTable"></table></div>
+  </section>
+
+  <section class="card span7 live">
+    <h2>Rooms</h2>
+    <div class="scroll"><table id="roomTable"></table></div>
+  </section>
+
+  <section class="card span5 live">
+    <h2>Pipe networks</h2>
+    <div class="scroll"><table id="pipeTable"></table></div>
+  </section>
+
+  <section class="card span6 live">
+    <h2>Plants</h2>
+    <div class="scroll"><table id="plantTable"></table></div>
+  </section>
+
+  <section class="card span6 live">
+    <h2>Devices needing attention</h2>
+    <div class="scroll"><table id="deviceTable"></table></div>
+  </section>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (n, d = 0) => (n === null || n === undefined || Number.isNaN(n)) ? "-" : Number(n).toFixed(d);
+const watts = w => { if (w == null) return "-"; const a = Math.abs(w); return a >= 1e6 ? (w / 1e6).toFixed(1) + " MW" : a >= 1000 ? (w / 1000).toFixed(1) + " kW" : Math.round(w) + " W"; };
+const joules = j => j >= 3.6e6 ? (j / 3.6e6).toFixed(1) + " kWh" : (j / 3600).toFixed(0) + " Wh";
+const mins = m => m == null ? "-" : m < 1 ? Math.round(m * 60) + " s" : m < 60 ? Math.round(m) + " min" : Math.floor(m / 60) + " h " + String(Math.round(m % 60)).padStart(2, "0") + " min";
+const scoreColor = s => s >= 90 ? "#5ee38b" : s >= 75 ? "#b5e35e" : s >= 60 ? "#ffc04d" : s >= 40 ? "#ff9a4d" : "#ff6b6b";
+const sevClass = s => s === "critical" ? "bad" : s === "warning" ? "warn" : "muted";
+const ago = (now, t) => { const s = Math.max(0, now - t); return s < 60 ? Math.round(s) + "s ago" : s < 3600 ? Math.round(s / 60) + "m ago" : (s / 3600).toFixed(1) + "h ago"; };
+
+let lastState = null;
+
+async function getJson(url) {
+  const r = await fetch(url, { cache: "no-store" });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+function setLive(live, msg) {
+  document.querySelectorAll(".live").forEach(e => e.style.display = live ? "" : "none");
+  $("offline").style.display = live ? "none" : "block";
+  if (msg) $("offlineMsg").textContent = msg;
+}
+
+function drawRing(score, grade) {
+  const c = $("ring"), g = c.getContext("2d"), W = c.width, r = W / 2 - 14;
+  g.clearRect(0, 0, W, W);
+  g.lineWidth = 16; g.lineCap = "round";
+  g.strokeStyle = "#1a2230"; g.beginPath(); g.arc(W / 2, W / 2, r, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = scoreColor(score); g.beginPath();
+  g.arc(W / 2, W / 2, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * score / 100); g.stroke();
+  g.fillStyle = "#e6ebf2"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.font = "600 56px Segoe UI, sans-serif"; g.fillText(score, W / 2, W / 2 - 10);
+  g.fillStyle = scoreColor(score); g.font = "600 30px Segoe UI, sans-serif"; g.fillText(grade, W / 2, W / 2 + 40);
+}
+
+function table(el, cols, rows, empty) {
+  if (!rows.length) { el.innerHTML = `<tr><td class="muted">${esc(empty)}</td></tr>`; return; }
+  const head = "<tr>" + cols.map(c => `<th class="${c.num ? "num" : ""}">${esc(c.h)}</th>`).join("") + "</tr>";
+  const body = rows.map(r => "<tr>" + cols.map(c => {
+    const v = c.v(r), cls = (c.num ? "num " : "") + (c.cls ? c.cls(r) || "" : "");
+    return `<td class="${cls}">${c.html ? v : esc(v)}</td>`;
+  }).join("") + "</tr>").join("");
+  el.innerHTML = head + body;
+}
+
+function render(s) {
+  const w = s.world;
+  $("world").textContent = `${w.save || "Unsaved world"} · ${w.planet} · day ${w.day} · ${w.sunUp ? "☀ day" : "☾ night"}`;
+  drawRing(s.score, s.grade);
+
+  $("cats").innerHTML = Object.entries(s.categories).map(([k, v]) =>
+    `<div><div class="cat"><span>${esc(k)}</span><span style="color:${scoreColor(v)}">${v}</span></div><div class="bar"><i style="width:${v}%;background:${scoreColor(v)}"></i></div></div>`).join("");
+
+  $("alertCount").textContent = s.alerts.length;
+  $("alerts").innerHTML = s.alerts.length ? s.alerts.map(a => `
+    <div class="alert ${a.severity}">
+      <span class="m">${esc(a.category)} · ${ago(w.simTime, a.raisedAt)}${a.pos ? ` · at ${a.pos.map(n => Math.round(n)).join(", ")}` : ""}</span>
+      <div class="t">${esc(a.title)}</div><div class="h">${esc(a.hint)}</div>
+    </div>`).join("") : `<div class="empty">No problems found. Everything looks healthy.</div>`;
+
+  const p = s.player;
+  const vital = (lbl, val, cls) => `<div class="vital"><div class="lbl">${lbl}</div><div class="val ${cls || ""}">${val}</div></div>`;
+  const pct = (v, low) => [Math.round(v * 100) + "%", v < low / 2 ? "bad" : v < low ? "warn" : "good"];
+  if (!p.present) $("vitals").innerHTML = `<div class="muted">No player in the world.</div>`;
+  else if (p.dead) $("vitals").innerHTML = `<div class="bad">You are dead.</div>`;
+  else {
+    const f = pct(p.food, .2), wa = pct(p.water, .2), h = pct(p.health, .5);
+    $("vitals").innerHTML = vital("Food", f[0], f[1]) + vital("Water", wa[0], wa[1]) + vital("Health", h[0], h[1]) +
+      vital("Oxygen", Math.round(p.oxygen * 100) + "%") +
+      (p.hasSuit ? vital("Suit air", p.suitAir >= 0 ? fmt(p.suitAir) + " kPa" : "none", p.suitAir >= 0 && p.suitAir < 500 ? "warn" : "") +
+        vital("Suit battery", p.suitBattery >= 0 ? Math.round(p.suitBattery * 100) + "%" : "none", p.suitBattery >= 0 && p.suitBattery < .2 ? "warn" : "") : "") +
+      vital("Air around you", `${fmt(p.airPressure)} kPa`) + vital("Air temp", `${fmt(p.airTempC)} °C`);
+  }
+
+  const we = s.weather;
+  const dayPos = Math.round(w.timeOfDay * 100);
+  const weatherText = we.running ? `<span class="warn">${esc(we.state)} now</span>` : we.scheduled ? `<span class="warn">${esc(we.state.replace("Scheduled", ""))} in ${mins(we.secondsUntil / 60)}</span>` : "clear";
+  $("worldkv").innerHTML = [
+    ["Planet", esc(w.planet)], ["Day", w.day], ["Time of day", `${dayPos}% (${w.sunUp ? "sun up" : "sun down"})`],
+    ["Day length", mins(w.dayLength / 60)], ["Weather", weatherText], ["Rooms", s.rooms.length],
+    ["Pipe networks", s.pipes.length], ["Devices", w.devices], ["Plants", s.plants.length], ["Mod", "v" + esc(s.version)],
+  ].map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join("");
+
+  $("log").innerHTML = s.log.length ? s.log.map(e =>
+    `<div><span class="muted">${ago(w.simTime, e.t)}</span> <span class="${e.kind === "raised" ? sevClass(e.severity) : "good"}">${e.kind === "raised" ? "▲" : "✓"}</span> ${esc(e.title)}</div>`).join("")
+    : `<div class="muted">Nothing yet.</div>`;
+
+  table($("powerTable"), [
+    { h: "Network", v: r => "#" + r.id },
+    { h: "Available", num: 1, v: r => watts(r.supply) },
+    { h: "Demand", num: 1, v: r => watts(r.demand), cls: r => r.demand > r.supply + 1 ? "bad" : "" },
+    { h: "Generated", num: 1, v: r => watts(r.generated) },
+    { h: "Solar", num: 1, v: r => watts(r.solar) },
+    { h: "Batteries", num: 1, v: r => r.batteries ? `${r.batteries} · ${Math.round(r.stored / r.capacity * 100)}%` : "-" },
+    { h: "Stored", num: 1, v: r => r.batteries ? `${joules(r.stored)} / ${joules(r.capacity)}` : "-" },
+    { h: "Rate", num: 1, v: r => r.batteries ? (r.rate > 0 ? "+" : "") + watts(r.rate) : "-", cls: r => r.rate < -1 ? "warn" : r.rate > 1 ? "good" : "" },
+    { h: "Empty in", num: 1, v: r => r.minutesLeft != null ? mins(r.minutesLeft) : "-", cls: r => r.minutesLeft != null && r.minutesLeft < 10 ? "bad" : "" },
+    { h: "Devices", num: 1, v: r => r.devices },
+  ], s.power.filter(r => r.devices || r.batteries).sort((a, b) => b.demand - a.demand), "No power networks.");
+
+  table($("roomTable"), [
+    { h: "Room", v: r => "#" + r.id + (r.fire ? " 🔥" : "") },
+    { h: "Type", v: r => r.habitat ? "breathable" : "-" },
+    { h: "Size", num: 1, v: r => r.cells + " cells" },
+    { h: "Pressure", num: 1, v: r => fmt(r.pressure) + " kPa", cls: r => r.pressure > 607.95 ? "bad" : r.habitat && r.pressure < 20 ? "warn" : "" },
+    { h: "Temp", num: 1, v: r => fmt(r.tempC) + " °C", cls: r => r.habitat && (r.tempC < 5 || r.tempC > 40) ? "warn" : "" },
+    { h: "O2", num: 1, v: r => fmt(r.o2, 1), cls: r => r.habitat && r.o2 < 16 ? "warn" : "" },
+    { h: "CO2", num: 1, v: r => fmt(r.co2, 2), cls: r => r.habitat && r.co2 > 2 ? "warn" : "" },
+    { h: "N2", num: 1, v: r => fmt(r.n2, 1) },
+    { h: "Volatiles", num: 1, v: r => fmt(r.volatiles, 2) },
+    { h: "Pollutant", num: 1, v: r => fmt(r.pollutant, 2), cls: r => r.pollutant > .5 ? "bad" : "" },
+    { h: "Where", v: r => r.pos.map(n => Math.round(n)).join(", ") },
+  ], [...s.rooms].sort((a, b) => (b.habitat - a.habitat) || b.cells - a.cells), "No enclosed rooms.");
+
+  table($("pipeTable"), [
+    { h: "Network", v: r => "#" + r.id },
+    { h: "Content", v: r => r.content },
+    { h: "Pipes", num: 1, v: r => r.pipes },
+    { h: "Pressure", num: 1, v: r => fmt(r.pressure) + " kPa", cls: r => r.stressed ? "warn" : "" },
+    { h: "Temp", num: 1, v: r => fmt(r.tempC) + " °C" },
+    { h: "Strain", num: 1, v: r => r.stressed || "-", cls: r => r.stressed ? "warn" : "" },
+    { h: "Burst", num: 1, v: r => r.burst || "-", cls: r => r.burst ? "bad" : "" },
+    { h: "Damage", num: 1, v: r => r.worstDamage ? Math.round(r.worstDamage * 100) + "%" : "-", cls: r => r.worstDamage >= .5 ? "warn" : "" },
+  ], [...s.pipes].sort((a, b) => (b.burst - a.burst) || (b.stressed - a.stressed) || b.pressure - a.pressure), "No pipe networks.");
+
+  table($("plantTable"), [
+    { h: "Plant", v: r => r.name },
+    { h: "Growth", num: 1, v: r => r.dead ? "dead" : r.mature ? "ready" : Math.round(r.maturity * 100) + "%", cls: r => r.dead ? "bad" : r.mature ? "good" : "" },
+    { h: "Efficiency", num: 1, v: r => r.efficiency + "%" },
+    { h: "Problems", v: r => r.problems.length ? r.problems.join(", ") : "-", cls: r => r.problems.length ? "warn" : "" },
+  ], [...s.plants].sort((a, b) => (b.dead - a.dead) || b.problems.length - a.problems.length), "No plants growing.");
+
+  table($("deviceTable"), [
+    { h: "Device", v: r => r.name || r.prefab },
+    { h: "State", v: r => r.broken ? "broken" : r.error ? "error" : "damaged", cls: r => r.broken ? "bad" : "warn" },
+    { h: "Damage", num: 1, v: r => Math.round(r.damage * 100) + "%" },
+    { h: "Power", v: r => r.powered ? "yes" : "no" },
+    { h: "Where", v: r => r.pos.map(n => Math.round(n)).join(", ") },
+  ], s.devices, `All ${w.devices} devices are fine.`);
+}
+
+// --- charts -------------------------------------------------------------
+function lineChart(canvas, t, series, opts = {}) {
+  const dpr = window.devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  const g = canvas.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  const pad = { l: 46, r: opts.right ? 40 : 10, t: 8, b: 20 };
+  if (t.length < 2) { g.fillStyle = "#8b97a8"; g.font = "12px Segoe UI"; g.fillText("Collecting data…", pad.l, H / 2); return; }
+  const t0 = t[0], t1 = t[t.length - 1];
+  const left = series.filter(s => !s.right), right = series.filter(s => s.right);
+  const range = list => {
+    let lo = Infinity, hi = -Infinity;
+    list.forEach(s => s.data.forEach(v => { if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }));
+    if (!isFinite(lo)) { lo = 0; hi = 1; }
+    if (opts.zero) lo = Math.min(0, lo);
+    if (hi - lo < 1e-6) hi = lo + 1;
+    return [lo, hi + (hi - lo) * .08];
+  };
+  const [lo, hi] = range(left);
+  const [rlo, rhi] = opts.right ? opts.right : [0, 1];
+  const x = v => pad.l + (v - t0) / (t1 - t0) * (W - pad.l - pad.r);
+  const y = (v, a, b) => H - pad.b - (v - a) / (b - a) * (H - pad.t - pad.b);
+  g.strokeStyle = "#1f2834"; g.lineWidth = 1; g.fillStyle = "#8b97a8"; g.font = "11px Segoe UI";
+  for (let i = 0; i <= 4; i++) {
+    const v = lo + (hi - lo) * i / 4, yy = y(v, lo, hi);
+    g.beginPath(); g.moveTo(pad.l, yy); g.lineTo(W - pad.r, yy); g.stroke();
+    g.textAlign = "right"; g.fillText(opts.fmt ? opts.fmt(v) : fmt(v), pad.l - 6, yy + 4);
+    if (opts.right) { g.textAlign = "left"; g.fillText(Math.round(rlo + (rhi - rlo) * i / 4) + (opts.rightPct ? "%" : ""), W - pad.r + 6, yy + 4); }
+  }
+  g.textAlign = "center";
+  const span = t1 - t0;
+  g.fillText(`last ${span >= 120 ? Math.round(span / 60) + " min" : Math.round(span) + " s"} (game time)`, (pad.l + W - pad.r) / 2, H - 4);
+  series.forEach(s => {
+    const [a, b] = s.right ? [rlo, rhi] : [lo, hi];
+    g.strokeStyle = s.color; g.lineWidth = 1.8; g.beginPath(); let on = false;
+    s.data.forEach((v, i) => {
+      if (v == null) { on = false; return; }
+      const xx = x(t[i]), yy = y(v, a, b);
+      if (on) g.lineTo(xx, yy); else { g.moveTo(xx, yy); on = true; }
+    });
+    g.stroke();
+  });
+}
+
+function renderHistory(h) {
+  const pts = h.points, col = name => pts.map(p => p[h.columns.indexOf(name)]);
+  const t = col("t");
+  lineChart($("chartPower"), t, [
+    { data: col("supply"), color: "#4fc3f7" },
+    { data: col("demand"), color: "#ff9a4d" },
+    { data: col("generated"), color: "#5ee38b" },
+    { data: col("battery").map(v => v != null && v >= 0 ? v * 100 : null), color: "#c792ea", right: true },
+  ], { zero: true, fmt: watts, right: [0, 100], rightPct: true });
+  lineChart($("chartAir"), t, [
+    { data: col("o2"), color: "#7fb8ff" },
+    { data: col("tempC"), color: "#ffc04d" },
+    { data: col("pressure").map(v => v == null ? null : v / 10), color: "#8b97a8" },
+    { data: col("score"), color: "#5ee38b" },
+  ], { fmt: v => fmt(v, 0) });
+}
+
+// --- polling ------------------------------------------------------------
+let historyEvery = 0;
+async function tick() {
+  try {
+    const s = await getJson("/api/state");
+    $("status").className = "status live";
+    if (s.inWorld === false) {
+      $("status").textContent = "game running, no world";
+      setLive(false, "Load a save in Stationeers and this page fills in by itself.");
+    } else {
+      $("status").textContent = "live";
+      setLive(true);
+      lastState = s;
+      render(s);
+      if (historyEvery-- <= 0) { historyEvery = 2; renderHistory(await getJson("/api/history")); }
+    }
+  } catch (e) {
+    $("status").className = "status off";
+    $("status").textContent = "game not reachable";
+    setLive(false, "Can't reach the game. Is Stationeers running with Base Analytics enabled?");
+  }
+  setTimeout(tick, 2000);
+}
+window.addEventListener("resize", () => { historyEvery = 0; });
+setLive(false, "Connecting to the game…");
+tick();
+</script>
+</body>
+</html>

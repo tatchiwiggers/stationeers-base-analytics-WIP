@@ -8,6 +8,11 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
   </PropertyGroup>
+  <!-- The game-independent logic is compiled into this DLL so the mod ships as one file. -->
+  <ItemGroup>
+    <Compile Include="..\BaseAnalytics.Core\**\*.cs" Exclude="..\BaseAnalytics.Core\obj\**;..\BaseAnalytics.Core\bin\**" Link="Core\%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="web\index.html" LogicalName="BaseAnalytics.web.index.html" />
+  </ItemGroup>
   <!-- Game and loader assemblies: referenced in place, never copied or committed. -->
   <ItemGroup>
     <Reference Include="Assembly-CSharp"><HintPath>$(ManagedDir)/Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>

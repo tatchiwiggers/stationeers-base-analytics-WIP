@@ -22,8 +22,17 @@ The owner accepted all of these feature ideas, in this order:
 | v1.2 | IC10-readable values, phone notifications (ntfy / Discord webhook), CSV export |
 | v2 | live base map heatmap, pipe network diagram, greenhouse analytics, resource economy, daily report, streaks/milestones, storm warnings polish |
 
-Status: **v1 plan approved in principle; the owner must confirm before v1 coding starts.**
-Only a compiling skeleton exists so far.
+Status: **v1.0.0 written** (collector, alerts, health score, F8 panel + toasts, web dashboard, unit tests).
+v0.1.0 was confirmed loading in game on the gaming PC. Development now happens on the gaming PC itself
+(Windows, .NET 8 SDK), so builds are tested in game directly.
+
+### Code layout
+
+- `src/BaseAnalytics.Core/`: game-independent logic (snapshot model, `AlertEngine`, `HealthScore`, `History`/`Analyzer`, JSON). No game references.
+- `src/BaseAnalytics/`: the mod. `Collector` (reads the game), `Overlay` (OnGUI panel + toasts), `WebServer` (HttpListener), `Plugin` (entry point + config), `web/index.html` (embedded dashboard).
+  Core sources are compiled into the mod DLL, so the mod ships as one file.
+- `tests/BaseAnalytics.Tests/`: xUnit tests for Core (`dotnet test tests/BaseAnalytics.Tests`).
+- `scripts/deploy.ps1`: build and copy into this PC's mods folder (game must be closed).
 
 ## Rules for this repo
 
@@ -255,10 +264,14 @@ The development PC has no GPU and cannot run the game, so in-game testing happen
 1. Install BepInEx 5.4.23.6 (win_x64) into the game folder.
 2. Install SLP v1.3.0 (client) into `BepInEx\plugins\`.
 3. Copy the `mod/` output to `Documents\My Games\Stationeers\mods\BaseAnalytics\`.
-4. Check `BepInEx\LogOutput.log` for `[BaseAnalytics]` lines.
+4. Check `%USERPROFILE%\AppData\LocalLow\Rocketwerkz\rocketstation\Player.log` for `[BaseAnalytics]` lines.
+   SLP and the mod log there; `BepInEx\LogOutput.log` only shows BepInEx's own chainloader lines.
+5. In game: F8 opens the panel. Dashboard: http://localhost:8780/.
 
 ## Open items
 
 - Confirm the Workshop upload flow. SLP's docs say `WorkshopHandle` is written after upload; verify how.
 - Check whether the StationeersMonitor mod on Nexus (stationeers/mods/1) overlaps with this one.
 - Fix the build warning MSB3277, a reference version conflict, probably from netstandard; consider targeting net472.
+- v1 thresholds (O2 16 kPa, CO2 2 kPa, pollutant 0.5 kPa, comfort 5-40 °C, habitat = pressure >= 50 kPa and O2 >= 5 kPa) are starting points; tune after play testing.
+- "Habitat" rule decides which rooms get O2/toxin/comfort alerts; check it against real bases (greenhouses, airlocks).

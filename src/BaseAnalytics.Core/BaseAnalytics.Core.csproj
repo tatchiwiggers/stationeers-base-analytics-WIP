@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Game-independent logic: snapshot model, alert rules, health score, history, JSON.
+       The mod compiles these sources into its own DLL; this project exists so the logic can be unit tested. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <RootNamespace>BaseAnalytics.Core</RootNamespace>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+</Project>
