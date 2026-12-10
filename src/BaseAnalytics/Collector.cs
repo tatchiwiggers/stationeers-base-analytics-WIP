@@ -220,7 +220,7 @@ namespace BaseAnalytics
             s.Pipes = list;
         }
 
-        const int MaxPowerDevices = 10;
+        const int MaxPowerDevices = 40;
 
         static void AddOnce(List<long> list, long id)
         {
@@ -258,6 +258,7 @@ namespace BaseAnalytics
                     info.Batteries++;
                     info.StoredJ += b.PowerStored;
                     info.CapacityJ += b.PowerMaximum;
+                    info.BatteryUnits.Add(new BatteryUnit { Id = b.ReferenceId, Name = SafeName(b), Labeled = IsLabeled(b), Pos = V(b.Position), StoredJ = b.PowerStored, CapacityJ = b.PowerMaximum });
                 }
                 info.ChargingW = charging;
                 // PowerTick burns any cable whose MaxVoltage is below min(Potential, Required).
@@ -292,7 +293,7 @@ namespace BaseAnalytics
                         info.GeneratedW += g;
                         if (d is SolarPanel sp) { info.SolarW += g; info.SolarPanels++; if (sp.WeatherDamageScale <= 0f) info.StormProofPanels++; }
                         if (d is global::Objects.WindTurbineGenerator) { info.WindW += g; info.WindTurbines++; }
-                        info.Generators.Add(new PowerDeviceInfo { Id = d.ReferenceId, Name = SafeName(d), W = g, On = d.OnOff });
+                        info.Generators.Add(new PowerDeviceInfo { Id = d.ReferenceId, Name = SafeName(d), Labeled = IsLabeled(d), Pos = V(d.Position), W = g, On = d.OnOff });
                         continue;
                     }
                     if (d is ElectricalInputOutput io)
@@ -308,13 +309,13 @@ namespace BaseAnalytics
                             AddOnce(info.Feeds, io.OutputNetwork.ReferenceId);
                             if (d is Battery) continue; // charging is reported separately
                             var pass = d.GetUsedPower(net);
-                            if (pass > 0) consumers.Add(new PowerDeviceInfo { Id = d.ReferenceId, Name = SafeName(d), W = pass, On = d.OnOff, LinkedNetwork = io.OutputNetwork.ReferenceId });
+                            if (pass > 0) consumers.Add(new PowerDeviceInfo { Id = d.ReferenceId, Name = SafeName(d), Labeled = IsLabeled(d), Pos = V(d.Position), W = pass, On = d.OnOff, LinkedNetwork = io.OutputNetwork.ReferenceId });
                             continue;
                         }
                         if (d is Battery) continue;
                     }
                     var used = d.GetUsedPower(net);
-                    if (used > 0) consumers.Add(new PowerDeviceInfo { Id = d.ReferenceId, Name = SafeName(d), W = used, On = d.OnOff });
+                    if (used > 0) consumers.Add(new PowerDeviceInfo { Id = d.ReferenceId, Name = SafeName(d), Labeled = IsLabeled(d), Pos = V(d.Position), W = used, On = d.OnOff });
                 }
                 info.Generators.Sort((a, b) => b.W.CompareTo(a.W));
                 if (info.Generators.Count > MaxPowerDevices) info.Generators.RemoveRange(MaxPowerDevices, info.Generators.Count - MaxPowerDevices);
@@ -353,6 +354,7 @@ namespace BaseAnalytics
                     Id = d.ReferenceId,
                     Prefab = d.PrefabName ?? "",
                     Name = SafeName(d),
+                    Labeled = IsLabeled(d),
                     Pos = V(d.Position),
                     Error = error,
                     Broken = broken,
@@ -363,6 +365,13 @@ namespace BaseAnalytics
             });
             s.Devices = list;
             s.DeviceCount = count;
+        }
+
+        /// <summary>True when the player named it with the Labeller (Thing.DisplayName then returns that name).</summary>
+        static bool IsLabeled(Thing t)
+        {
+            try { return !string.IsNullOrEmpty(t.CustomName); }
+            catch { return false; }
         }
 
         static string SafeName(Thing t)

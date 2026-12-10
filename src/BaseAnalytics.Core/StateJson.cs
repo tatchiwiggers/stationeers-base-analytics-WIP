@@ -27,11 +27,11 @@ namespace BaseAnalytics.Core
                 .EndObject();
 
             w.Name("alerts").BeginArray();
-            foreach (var a in st.Alerts) Alert(w, a);
+            foreach (var a in st.Alerts) Alert(w, a, s);
             w.EndArray();
 
-            Suggestions(w, "fixNow", st.FixNow);
-            Suggestions(w, "buildNext", st.BuildNext);
+            Suggestions(w, "fixNow", st.FixNow, s);
+            Suggestions(w, "buildNext", st.BuildNext, s);
 
             w.Name("deviceTypes").BeginObject();
             foreach (var kv in s.DeviceTypes) w.Prop(kv.Key, kv.Value);
@@ -54,7 +54,7 @@ namespace BaseAnalytics.Core
                     .Prop("o2", r.O2KPa, 2).Prop("n2", r.N2KPa, 2).Prop("co2", r.CO2KPa, 2)
                     .Prop("volatiles", r.VolatilesKPa, 2).Prop("pollutant", r.PollutantKPa, 3).Prop("n2o", r.N2OKPa, 2)
                     .Prop("fire", r.Fire);
-                Pos(w, r.Pos);
+                Pos(w, r.Pos, s.Player);
                 w.EndObject();
             }
             w.EndArray();
@@ -66,7 +66,7 @@ namespace BaseAnalytics.Core
                     .Prop("tempC", n.TempK - K, 1).Prop("maxPressure", n.MaxPressureKPa, 0).Prop("pipes", n.PipeCount)
                     .Prop("stressed", n.Stressed).Prop("burst", n.Burst).Prop("damaged", n.Damaged)
                     .Prop("worstDamage", n.WorstDamage, 2).Prop("liquidRatio", n.LiquidRatio, 3);
-                Pos(w, n.Pos);
+                Pos(w, n.Pos, s.Player);
                 w.EndObject();
             }
             w.EndArray();
@@ -84,9 +84,19 @@ namespace BaseAnalytics.Core
                     .Prop("solar", p.SolarW, 0).Prop("batteries", p.Batteries).Prop("stored", p.StoredJ, 0)
                     .Prop("capacity", p.CapacityJ, 0).Prop("rate", p.BatteryRateW, 0).Prop("devices", p.Devices)
                     .Prop("minutesLeft", minutes, 1)
-                    .Prop("status", PowerDiagnosis.StatusName(verdict.Status)).Prop("verdict", verdict.Text);
-                PowerDevices(w, "generators", p.Generators);
-                PowerDevices(w, "consumers", p.Consumers);
+                    .Prop("status", PowerDiagnosis.StatusName(verdict.Status)).Prop("verdict", verdict.Text).Prop("name", PowerDiagnosis.NetName(p))
+                    .Prop("cableLimit", p.CableLimitW, 0).Prop("load", p.LoadW, 0);
+                PowerDevices(w, "generators", p.Generators, s);
+                PowerDevices(w, "consumers", p.Consumers, s);
+                w.Name("batteryUnits").BeginArray();
+                foreach (var b in p.BatteryUnits)
+                {
+                    w.BeginObject().Prop("id", b.Id).Prop("name", b.Name).Prop("labeled", b.Labeled).Prop("ratio", b.Ratio, 3)
+                        .Prop("stored", b.StoredJ, 0).Prop("capacity", b.CapacityJ, 0);
+                    Pos(w, b.Pos, s.Player);
+                    w.EndObject();
+                }
+                w.EndArray();
                 Ids(w, "feeds", p.Feeds);
                 Ids(w, "fedBy", p.FedBy);
                 w.EndObject();
@@ -97,8 +107,8 @@ namespace BaseAnalytics.Core
             foreach (var d in s.Devices)
             {
                 w.BeginObject().Prop("id", d.Id).Prop("name", d.Name).Prop("prefab", d.Prefab).Prop("error", d.Error)
-                    .Prop("broken", d.Broken).Prop("damage", d.Damage, 2).Prop("on", d.On).Prop("powered", d.Powered);
-                Pos(w, d.Pos);
+                    .Prop("broken", d.Broken).Prop("damage", d.Damage, 2).Prop("on", d.On).Prop("powered", d.Powered).Prop("labeled", d.Labeled);
+                Pos(w, d.Pos, s.Player);
                 w.EndObject();
             }
             w.EndArray();
@@ -154,31 +164,37 @@ namespace BaseAnalytics.Core
             return w.ToString();
         }
 
-        static void Alert(JsonWriter w, Alert a)
+        static void Alert(JsonWriter w, Alert a, Snapshot s)
         {
             w.BeginObject().Prop("key", a.Key).Prop("severity", SevName(a.Severity)).Prop("category", a.Category)
                 .Prop("title", a.Title).Prop("hint", a.Hint).Prop("raisedAt", a.RaisedAt, 1);
-            if (a.HasPos) Pos(w, a.Pos);
+            if (a.HasPos) Pos(w, a.Pos, s.Player);
             w.EndObject();
         }
 
-        static void PowerDevices(JsonWriter w, string name, List<PowerDeviceInfo> list)
+        static void PowerDevices(JsonWriter w, string name, List<PowerDeviceInfo> list, Snapshot s)
         {
             w.Name(name).BeginArray();
             foreach (var d in list)
             {
                 w.BeginObject().Prop("id", d.Id).Prop("name", d.Name).Prop("w", d.W, 0).Prop("on", d.On);
                 if (d.LinkedNetwork != 0) w.Prop("to", d.LinkedNetwork);
+                w.Prop("labeled", d.Labeled);
+                Pos(w, d.Pos, s.Player);
                 w.EndObject();
             }
             w.EndArray();
         }
 
-        static void Suggestions(JsonWriter w, string name, List<Suggestion> list)
+        static void Suggestions(JsonWriter w, string name, List<Suggestion> list, Snapshot s)
         {
             w.Name(name).BeginArray();
             foreach (var x in list)
-                w.BeginObject().Prop("title", x.Title).Prop("why", x.Why).Prop("category", x.Category).Prop("priority", x.Priority).Prop("guideId", x.GuideId ?? "").EndObject();
+            {
+                w.BeginObject().Prop("title", x.Title).Prop("why", x.Why).Prop("category", x.Category).Prop("priority", x.Priority).Prop("guideId", x.GuideId ?? "");
+                if (x.HasPos) { Pos(w, x.Pos, s.Player); w.Prop("places", x.Places); }
+                w.EndObject();
+            }
             w.EndArray();
         }
 
@@ -189,9 +205,11 @@ namespace BaseAnalytics.Core
             w.EndArray();
         }
 
-        static void Pos(JsonWriter w, Vec3 p)
+        /// <summary>Position plus "where" in words, relative to the player right now.</summary>
+        static void Pos(JsonWriter w, Vec3 p, PlayerInfo pl)
         {
             w.Name("pos").BeginArray().Value(p.X, 1).Value(p.Y, 1).Value(p.Z, 1).EndArray();
+            w.Prop("where", Where.Describe(p, pl));
         }
 
         public static string SevName(Severity s) => s == Severity.Critical ? "critical" : s == Severity.Warning ? "warning" : "info";

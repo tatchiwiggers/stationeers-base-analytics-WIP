@@ -79,7 +79,7 @@ namespace BaseAnalytics.Core
                     var st2 = worst.CableUse >= 0.95f ? CheckStatus.Fail : worst.CableUse >= 0.8f ? CheckStatus.Warn : CheckStatus.Pass;
                     var cableKind = worst.NormalCables > 0 ? "normal cable" : worst.HeavyCables > 0 ? "heavy cable" : "super-heavy cable";
                     Add("Power", "Cables can carry the load", st2,
-                        Invariant($"Busiest network #{worst.Id}: {PowerDiagnosis.Watts(worst.LoadW)} flowing, its weakest piece ({cableKind}) burns above {PowerDiagnosis.Watts(worst.CableLimitW)} ({pct:0}% used)."),
+                        Invariant($"Busiest: {PowerDiagnosis.ShortName(worst)}, {PowerDiagnosis.Watts(worst.LoadW)} flowing, its weakest piece ({cableKind}) burns above {PowerDiagnosis.Watts(worst.CableLimitW)} ({pct:0}% used)."),
                         "topic:cables");
                 }
 

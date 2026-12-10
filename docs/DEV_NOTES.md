@@ -29,19 +29,21 @@ first as 1.0.1–1.1.0 (see `CHANGELOG.md`), so the items below from "v1.1" on a
 | v1.2 | IC10-readable values, phone notifications (ntfy / Discord webhook), CSV export |
 | v2 | live base map heatmap, pipe network diagram, greenhouse analytics, resource economy, daily report, streaks/milestones, storm warnings polish |
 
-Status: **v1.1.0** (see `CHANGELOG.md`). On top of v1: power diagnosis, Fix now / Build next, build guides,
-explainers, item search, on-demand diagnostics, cable-overload alert, dashboard tabs.
-v0.1.0 to v1.0.3 were confirmed working in game; v1.0.4 and v1.1.0 still need an in-game check.
+Status: **v1.2.0** (see `CHANGELOG.md`). On top of v1: power diagnosis, Fix now / Build next, build guides,
+explainers, item search, on-demand diagnostics, cable-overload alert, dashboard tabs, and (1.2.0) "which one /
+where": Labeller names, networks named by their members, per-battery lists, directions from the player, and the
+📍 in-game marker.
+v0.1.0 to v1.0.3 were confirmed working in game; v1.0.4 to v1.2.0 still need an in-game check.
 Development now happens on the gaming PC itself
 (Windows, .NET 8 SDK), so builds are tested in game directly.
 
 ### Code layout
 
 - `src/BaseAnalytics.Core/`: game-independent logic. No game references.
-  - Model and analysis: `Snapshot`, `Settings`, `AlertEngine`, `HealthScore`, `History`/`Analyzer`, `PowerDiagnosis`, `NextSteps` (Fix now / Build next), `Diagnostics` (checklist).
+  - Model and analysis: `Snapshot`, `Settings`, `AlertEngine`, `HealthScore`, `History`/`Analyzer`, `PowerDiagnosis` (also network names: `NetName`, `ShortName`, `BatteryList`, `NetPos`), `NextSteps` (Fix now / Build next), `Diagnostics` (checklist), `Where` (directions in words, relative to the player).
   - Help content: `Catalog` (names, descriptions, recipes from the game's data files), `GameFacts` (facts read from prefabs), `Guides` (build guides), `Topics` (explainers), `Lookup` (item search).
   - JSON: `Json` (writer), `StateJson`, `GuideJson`.
-- `src/BaseAnalytics/`: the mod. `Collector` (reads the game), `GameKnowledge` (loads the catalog at startup, reads prefab facts once in a world), `Overlay` (OnGUI panel + toasts), `WebServer` (HttpListener), `Plugin` (entry point + config), `web/index.html` (embedded dashboard).
+- `src/BaseAnalytics/`: the mod. `Collector` (reads the game), `GameKnowledge` (loads the catalog at startup, reads prefab facts once in a world), `Overlay` (OnGUI panel + toasts + 📍 marker), `Marker` (thread-safe marker state set by `/api/locate`), `WebServer` (HttpListener), `Plugin` (entry point + config), `web/index.html` (embedded dashboard).
   Core sources are compiled into the mod DLL, so the mod ships as one file.
 - `tests/BaseAnalytics.Tests/`: xUnit tests for Core (`dotnet test tests/BaseAnalytics.Tests`).
 - `scripts/deploy.ps1`: build and copy into this PC's mods folder (game must be closed).
@@ -177,6 +179,9 @@ Generators:
 - Enumerate with `Device.AllDevices` (DensePool) or `OcclusionManager.AllThings`.
 - `Thing` members: `OnOff`, `Powered`, `Error` (1 = error), `Mode`, `HasOnOffState`, `HasPowerState`, `DamageState.TotalRatio`, `IsBroken`, `PrefabName`, `PrefabHash`, `DisplayName`, `CustomName`, `Position`, `ReferenceId`, `IsBeingDestroyed`.
 - `Device` adds `PowerCableNetwork` and `DataCableNetwork`.
+- Names: `Thing.DisplayName` returns `CustomName` (set with the Labeller) when it's set, else the localized name. `Collector.IsLabeled` checks `CustomName` so the dashboard can tip the player to name things.
+- Directions: `Grid3.Face` has North = `Vector3.forward` (+Z), East = +X, South = −Z, West = −X. `Where.Direction` uses the same convention. Directions are computed when the JSON or F8 panel is drawn (not baked into alert text), so they follow the player.
+- Marker: `Overlay.DrawMarker` projects the target with `Camera.main.WorldToScreenPoint` (z < 0 means behind the camera: draw an edge arrow). `Marker` is lock-protected because `/api/locate` runs on the HttpListener thread and OnGUI on the main thread.
 
 ### Time and sun
 

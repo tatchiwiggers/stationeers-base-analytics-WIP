@@ -112,6 +112,9 @@ namespace BaseAnalytics
                 case "/api/diagnostics":
                     Send(res, Encoding.UTF8.GetBytes(Core.GuideJson.Diagnostics(Shared.Latest)), "application/json; charset=utf-8");
                     break;
+                case "/api/locate":
+                    Send(res, Encoding.UTF8.GetBytes(Locate(req.QueryString)), "application/json; charset=utf-8");
+                    break;
                 case "/api/facts":
                     Send(res, Encoding.UTF8.GetBytes(GameKnowledge.FactsJson()), "application/json; charset=utf-8");
                     break;
@@ -120,6 +123,19 @@ namespace BaseAnalytics
                     res.Close();
                     break;
             }
+        }
+
+        /// <summary>/api/locate?x=&amp;y=&amp;z=&amp;label= puts a "find it" marker in game; ?clear=1 removes it.</summary>
+        static string Locate(System.Collections.Specialized.NameValueCollection q)
+        {
+            if (q["clear"] != null) { Marker.Clear(); return "{\"ok\":true,\"cleared\":true}"; }
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            const System.Globalization.NumberStyles num = System.Globalization.NumberStyles.Float;
+            if (!float.TryParse(q["x"], num, inv, out var x) || !float.TryParse(q["y"], num, inv, out var y) || !float.TryParse(q["z"], num, inv, out var z)
+                || float.IsNaN(x) || float.IsNaN(y) || float.IsNaN(z))
+                return "{\"ok\":false,\"error\":\"x, y and z are required\"}";
+            Marker.Set(new Core.Vec3(x, y, z), q["label"]);
+            return "{\"ok\":true}";
         }
 
         static void Send(HttpListenerResponse res, byte[] body, string type)

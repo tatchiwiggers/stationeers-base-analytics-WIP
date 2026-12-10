@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using static System.FormattableString;
 
 namespace BaseAnalytics.Core
@@ -54,7 +55,7 @@ namespace BaseAnalytics.Core
 
             if (p.ChargingW > 1f)
             {
-                var into = p.Feeds.Count > 0 ? Invariant($" for network #{p.Feeds[0]}") : "";
+                var into = p.Feeds.Count > 0 ? " for " + LinkedName(p.Feeds[0], s) : "";
                 var gen = p.GeneratedW > 0 ? Invariant($"{Watts(p.GeneratedW)} generated") : "nothing generated right now";
                 return V(PowerStatus.Charging, Invariant($"OK: charging side of the batteries{into}: {gen}, devices use {Watts(p.DemandW)}."));
             }
@@ -65,7 +66,7 @@ namespace BaseAnalytics.Core
             if (p.GeneratedW + 1f >= p.DemandW)
                 return V(PowerStatus.Ok, Invariant($"OK: generators make {Watts(p.GeneratedW)}, devices use {Watts(p.DemandW)}."));
 
-            var from = p.FedBy.Count > 0 ? Invariant($" from network #{p.FedBy[0]}") : "";
+            var from = p.FedBy.Count > 0 ? " from " + LinkedName(p.FedBy[0], s) : "";
             return V(PowerStatus.Ok, Invariant($"OK: supplied{from}, devices use {Watts(p.DemandW)}."));
         }
 
@@ -121,6 +122,54 @@ namespace BaseAnalytics.Core
         };
 
         static PowerVerdict V(PowerStatus s, string t) => new PowerVerdict { Status = s, Text = t };
+
+        /// <summary>
+        /// A name a player can recognise in game, from what is on the network: its batteries first
+        /// (Labeller names show as the player typed them), else its generators, else its biggest users.
+        /// The game's network number stays at the end so two similar networks can be told apart.
+        /// </summary>
+        public static string NetName(PowerNetInfo p)
+        {
+            var what = Members(p);
+            return what.Length > 0 ? Invariant($"Power network with {what} (#{p.Id})") : Invariant($"Power network #{p.Id}");
+        }
+
+        /// <summary>Short form for sentences: "the network with Main bank".</summary>
+        public static string ShortName(PowerNetInfo p)
+        {
+            var what = Members(p);
+            return what.Length > 0 ? "the network with " + what : Invariant($"network #{p.Id}");
+        }
+
+        static string Members(PowerNetInfo p) =>
+            p.BatteryUnits.Count > 0 ? Where.Group(p.BatteryUnits.Select(b => b.Name))
+            : p.Generators.Count > 0 ? Where.Group(p.Generators.Select(g => g.Name))
+            : p.Consumers.Count > 0 ? Where.Group(p.Consumers.Select(c => c.Name), 2)
+            : "";
+
+        static string LinkedName(long id, Snapshot s)
+        {
+            var other = s.Power.FirstOrDefault(x => x.Id == id);
+            return other != null ? ShortName(other) : Invariant($"network #{id}");
+        }
+
+        /// <summary>Where to point the player for this network: a battery, else a generator, else a user.</summary>
+        public static bool NetPos(PowerNetInfo p, out Vec3 pos)
+        {
+            if (p.BatteryUnits.Count > 0) { pos = p.BatteryUnits[0].Pos; return true; }
+            if (p.Generators.Count > 0) { pos = p.Generators[0].Pos; return true; }
+            if (p.Consumers.Count > 0) { pos = p.Consumers[0].Pos; return true; }
+            pos = default;
+            return false;
+        }
+
+        /// <summary>"Main bank 40%, Station Battery 38%": which batteries, by name, with charge.</summary>
+        public static string BatteryList(PowerNetInfo p, int max = 4)
+        {
+            if (p.BatteryUnits.Count == 0) return "";
+            var items = p.BatteryUnits.OrderBy(b => b.Ratio).Take(max).Select(b => Invariant($"{b.Name} {b.Ratio * 100:0}%"));
+            return string.Join(", ", items) + (p.BatteryUnits.Count > max ? Invariant($" and {p.BatteryUnits.Count - max} more") : "");
+        }
 
         public static string Watts(float w)
         {

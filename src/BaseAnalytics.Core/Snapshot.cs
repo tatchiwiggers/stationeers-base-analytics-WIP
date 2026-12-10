@@ -108,6 +108,8 @@ namespace BaseAnalytics.Core
         public List<PowerDeviceInfo> Generators = new List<PowerDeviceInfo>();
         /// <summary>Biggest power users on this network (not counting batteries charging).</summary>
         public List<PowerDeviceInfo> Consumers = new List<PowerDeviceInfo>();
+        /// <summary>Each battery that powers this network (its output side), with name and position.</summary>
+        public List<BatteryUnit> BatteryUnits = new List<BatteryUnit>();
         /// <summary>Networks this one feeds through batteries, transformers or APCs.</summary>
         public List<long> Feeds = new List<long>();
         /// <summary>Networks feeding this one.</summary>
@@ -125,10 +127,23 @@ namespace BaseAnalytics.Core
         public float CableUse => CableLimitW > 0 ? LoadW / CableLimitW : 0f;
     }
 
+    public sealed class BatteryUnit
+    {
+        public long Id;
+        public string Name = "";
+        /// <summary>True when the player gave it a name with the Labeller.</summary>
+        public bool Labeled;
+        public Vec3 Pos;
+        public float StoredJ, CapacityJ;
+        public float Ratio => CapacityJ > 0 ? StoredJ / CapacityJ : 0f;
+    }
+
     public sealed class PowerDeviceInfo
     {
         public long Id;
         public string Name = "";
+        public bool Labeled;
+        public Vec3 Pos;
         public float W;
         public bool On;
         /// <summary>Another network on the far side (transformer, battery, APC), 0 if none.</summary>
@@ -147,6 +162,8 @@ namespace BaseAnalytics.Core
         public float Damage;
         public bool On;
         public bool Powered;
+        /// <summary>True when the player gave it a name with the Labeller.</summary>
+        public bool Labeled;
     }
 
     public sealed class FireInfo

@@ -3,7 +3,7 @@
 **A friendly mentor for new Stationeers players.** Base Analytics watches your base while you play. It tells you what's going wrong, why, what to fix first, what to build next and how to build it, without playing the game for you and without spoiling the fun of figuring things out.
 
 > Stationeers mod · Windows · single player · by **tatchiwiggers**
-> Current version: **1.1.0**
+> Current version: **1.2.0**
 
 ---
 
@@ -22,6 +22,7 @@
   - [Dashboard: Life support](#dashboard-life-support)
   - [Dashboard: Diagnostics](#dashboard-diagnostics)
   - [Dashboard: How-to](#dashboard-how-to)
+- [Which one is it? Names, directions and the 📍 marker](#which-one-is-it-names-directions-and-the--marker)
 - [Every alert explained](#every-alert-explained)
 - [Settings](#settings)
 - [Troubleshooting](#troubleshooting)
@@ -76,6 +77,7 @@ The goal is for you to need the mod less and less as you play.
 | · Life support | Rooms (pressure, oxygen, CO2, temperature), pipe networks, plants, and devices that need attention. |
 | · Diagnostics | One click runs a full checkup and lists every check, including what **passed**, so you know what's fine too. |
 | · How-to | Search any item ("advanced furnace", "invar", "pressure regulator") and see how to get it. Plus explainers on pipes, valves, cables and smelting, and step-by-step build guides. |
+| **"Which one? Where?"** | Every problem names the exact battery, turbine or machine (using the names you give them with the Labeller) and says where it is from you: "14 m north-east of you, 3 m below you". Click **📍** on the dashboard and a marker appears on your game screen pointing at it. |
 
 ## Requirements
 
@@ -145,7 +147,7 @@ The panel shows:
 - **Score and grade:** your base health from 0 to 100 (A ≥ 90, B ≥ 75, C ≥ 60, D ≥ 40, F below). Every active problem lowers it; critical problems lower it most.
 - **Power:** watts used vs generated, battery level, and a one-line verdict (see [Power](#dashboard-power) for what each verdict means).
 - **Rooms, pipes, you, weather:** one line each.
-- **Fix now:** your top five actions, numbered by urgency, each with a short reason.
+- **Fix now:** your top five actions, numbered by urgency, each with a short reason and **where** it is ("where: 12 m south-west of you").
 - **Build next:** your top three suggestions for growing the base.
 - The dashboard address, as a reminder.
 
@@ -176,7 +178,13 @@ The **Power diagnosis** gives each network a status:
 | **Shortage** | Not enough power right now. Devices are switching off. |
 | **Idle** | Nothing on this network uses power. |
 
-Each network card shows its generators, its biggest consumers, its batteries, and links to the networks it feeds or is fed by (through batteries, transformers or APCs).
+Each network is named after what's on it (its batteries, else its generators, else its biggest users), for example **"Main bank, 2× Station Battery"**, with the game's network number underneath. The card lists:
+
+- **Batteries:** each one by name, with its charge and where it is. The emptiest battery is the one to look at first.
+- **Generators** and **Biggest users:** by name, with watts and a 📍 button.
+- **Fed by / Feeds:** the networks connected to this one through batteries, transformers or APCs, by name.
+
+If some batteries or generators still have their default names, a tip reminds you that naming them with the Labeller makes everything easier to tell apart.
 
 > **Why does my battery's "demand" look huge in the game?** A charging battery asks the network for all the room it has left, which can be hundreds of kilowatts. Base Analytics counts charging separately, so a battery that's just filling up isn't reported as a shortage.
 
@@ -187,6 +195,8 @@ Each network card shows its generators, its biggest consumers, its batteries, an
 - **Pipe networks:** pressure, temperature, how close the pipes are to bursting, burst/damaged pieces and liquid in gas pipes.
 - **Plants:** each plant's state and, if it's struggling, why (dry, cold, hot, suffocating, bad gas, wrong pressure…).
 - **Devices needing attention:** devices with an error light, broken, damaged, or without power.
+
+Every row in these tables has a **Where** column and a 📍 button.
 
 ### Dashboard: Diagnostics
 
@@ -233,6 +243,34 @@ Checks with an **Explain ▸** or **How to build ▸** button link to the matchi
 | Heating / Cooling | Keeping breathable rooms comfortable. |
 | Power check / Power deficit | Finding why a device has no power, and closing a generation gap. |
 | Gas sensor | Letting logic react before things go wrong. |
+
+## Which one is it? Names, directions and the 📍 marker
+
+"Batteries empty in 20 min" isn't much help when you have six batteries spread over two floors. So Base Analytics always tells you **which one** and **where**.
+
+**1. Name your things with the Labeller (recommended).**
+The Labeller is the hand tool that gives any device a custom name. Point it at a battery, turbine, solar panel or machine, type a name ("Main bank", "North turbines", "Kitchen furnace") and confirm. From then on that name shows up everywhere in the mod: alerts, Fix now, the power cards, the F8 panel and the pop-ups. Things you haven't named show their normal game name ("Station Battery"), and the dashboard shows a tip while some batteries or generators are still unnamed.
+
+Good names say *what* and *where*: "Battery A - basement", "Solar east 1", "Wind ridge". You'll recognise them at a glance.
+
+**2. Every problem says where it is, from where you stand.**
+Directions are worked out live from your character's position, so they stay right as you walk around:
+
+- "14 m north-east of you, 3 m below you"
+- "right next to you"
+- "6 m above you"
+
+North is the game's own north (the +Z direction of the build grid), the same for every save. If the mod can't find your character, you get world coordinates instead: "at 120, 4, -38".
+
+Power alerts also list the batteries by name and charge, emptiest first, e.g. *"Batteries: Station Battery 6%, Main bank 11%."*
+
+**3. Click 📍 to see it in the game.**
+On the dashboard, every alert, Fix now item, battery, generator, room, pipe network and device with a position has a 📍 button. Click it and switch to the game:
+
+- if the thing is on screen, a **▼ marker** with its name and distance floats over it;
+- if it's behind you or off to the side, an **arrow** at the edge of your screen points the way.
+
+The marker disappears when you get within about 2.5 m, after 3 minutes, or when you click 📍 on something else. It's only a visual hint drawn by the mod: it doesn't change anything in your world.
 
 ## Every alert explained
 
@@ -310,7 +348,7 @@ Start with the log: almost every problem shows up there.
 A healthy start looks like this:
 
 ```
-[BaseAnalytics] v1.1.0 loaded
+[BaseAnalytics] v1.2.0 loaded
 [BaseAnalytics] dashboard at http://localhost:8780/
 [BaseAnalytics] catalog: ... items from game data
 [BaseAnalytics] facts: ... kits, ... solar panels (... storm-proof), ... windows (...), cable limits ...
@@ -374,6 +412,21 @@ Some kits are only known after a world has loaded, because that's when the game 
 - The game counts a **charging battery** as huge demand; Base Analytics counts charging separately, so its "used" is what your devices really use.
 - "Generators feeding this network" counts the network and everything feeding it through batteries and transformers; "all your generators together" counts every network. Both are right; they measure different things.
 - Solar makes nothing at night and less during storms, so numbers change with the day.
+
+### I clicked 📍 but I don't see a marker in the game
+
+- Look around: if the thing is behind you, the marker is an **arrow at the edge of your screen**, not the ▼ over the object.
+- You must be **in a world**. The marker is drawn by the in-game panel, so it doesn't show on the main menu.
+- The marker lasts **3 minutes** and disappears when you're within about 2.5 m. Click 📍 again to bring it back.
+- The "Marker placed in game" note on the dashboard confirms the game received it. If you get "Can't reach the game" instead, see [above](#the-dashboard-says-cant-reach-the-game).
+
+### Two batteries (or turbines) have the same name
+
+Unnamed devices all show their game name, like "Station Battery". Give each one its own name with the **Labeller** (see [Which one is it?](#which-one-is-it-names-directions-and-the--marker)). Until then, use the distance and direction, or the 📍 button, to tell them apart.
+
+### The direction seems wrong
+
+Directions are compass directions on the game's grid (north = +Z), not "left/right of where you're looking". They're measured from your character, not the camera, and the dashboard refreshes every 2 seconds, so right after you move it may be a step behind.
 
 ### I get too many (or too few) alerts
 
@@ -469,6 +522,7 @@ dotnet test tests/BaseAnalytics.Tests          # unit tests (no game needed)
 | `/api/topics` | Explainers. |
 | `/api/search?q=` | Item search. |
 | `/api/facts` | Facts read from the game's prefabs (storm-proof panels, cable limits…). |
+| `/api/locate?x=&y=&z=&label=` | Shows the 📍 marker in game at that world position (`?clear=1` removes it). Only draws on screen; changes nothing in the world. |
 
 4. Help content (names, descriptions, recipes) is read at runtime from the player's own `StreamingAssets` folder, and kit mappings and limits from the loaded prefabs. No game data is ever copied into the repository.
 

@@ -217,10 +217,12 @@ namespace BaseAnalytics.Core
             foreach (var p in snap.Power)
             {
                 if (p.Devices == 0 && p.Batteries == 0) continue;
-                var name = $"Power network #{p.Id}";
+                var name = PowerDiagnosis.NetName(p);
+                Vec3? at = PowerDiagnosis.NetPos(p, out var netPos) ? netPos : (Vec3?)null;
+                var which = p.BatteryUnits.Count > 0 ? $" Batteries: {PowerDiagnosis.BatteryList(p)}." : "";
                 if (p.DemandW > p.SupplyW + 1f)
                     Add(list, $"power.short.{p.Id}", Severity.Critical, "Power", $"{name}: not enough power ({p.DemandW:0} W needed, {p.SupplyW:0} W available)",
-                        PowerHint(snap, p));
+                        PowerHint(snap, p), at);
 
                 if (p.CableLimitW > 0 && p.LoadW >= p.CableLimitW * _s.CableWarnRatio)
                     Add(list, $"power.cable.{p.Id}", p.LoadW >= p.CableLimitW * 0.95f ? Severity.Critical : Severity.Warning, "Power",
@@ -230,14 +232,14 @@ namespace BaseAnalytics.Core
                             ? $"{p.NormalCables} normal cable piece(s) set the limit for the whole line: replace them with heavy cable."
                             : p.NormalCables > 0 ? "Use heavy cable for this line, or split the load with a transformer."
                             : "Split the load with a transformer.") +
-                        " Battery charging counts too.");
+                        " Battery charging counts too.", at);
 
                 if (PowerDiagnosis.IsDeficit(p, snap))
                 {
                     var gen = PowerDiagnosis.Upstream(p, snap).generated;
                     var left = FormatMinutes(p.StoredJ / -p.BatteryRateW / 60f);
                     Add(list, $"power.deficit.{p.Id}", Severity.Warning, "Power", $"{name}: power deficit, batteries empty in {left}",
-                        $"Generators make {PowerDiagnosis.Watts(gen)} but devices use {PowerDiagnosis.Watts(p.DemandW)}, and no solar panels feed this network, so daytime won't refill the batteries. Add generation or turn devices off.");
+                        $"Generators make {PowerDiagnosis.Watts(gen)} but devices use {PowerDiagnosis.Watts(p.DemandW)}, and no solar panels feed this network, so daytime won't refill the batteries. Add generation or turn devices off.{which}", at);
                 }
 
                 if (p.Batteries > 0 && p.CapacityJ > 0)
@@ -245,13 +247,13 @@ namespace BaseAnalytics.Core
                     var draining = p.BatteryRateW < -1f;
                     if (draining && p.StoredRatio < _s.BatteryLowRatio)
                         Add(list, $"power.batteryLow.{p.Id}", Severity.Warning, "Power", $"{name}: batteries at {p.StoredRatio * 100:0}% and draining",
-                            PowerHint(snap, p));
+                            PowerHint(snap, p) + which, at);
                     if (draining)
                     {
                         var minutes = p.StoredJ / -p.BatteryRateW / 60f;
                         if (minutes < _s.BatteryEmptySoonMinutes)
                             Add(list, $"power.emptySoon.{p.Id}", Severity.Critical, "Power", $"{name}: batteries empty in {FormatMinutes(minutes)}",
-                                PowerHint(snap, p));
+                                PowerHint(snap, p) + which, at);
                     }
                 }
             }

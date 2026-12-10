@@ -14,6 +14,11 @@ namespace BaseAnalytics.Core
         public int Priority;
         /// <summary>Id of a build guide that explains how to do it, or empty.</summary>
         public string GuideId = "";
+        /// <summary>Where to go first (from the first alert behind it that has a position).</summary>
+        public bool HasPos;
+        public Vec3 Pos;
+        /// <summary>How many places this action covers (e.g. 3 devices).</summary>
+        public int Places;
     }
 
     /// <summary>
@@ -36,7 +41,10 @@ namespace BaseAnalytics.Core
             {
                 var list = group.ToList();
                 var sug = FixFor(group.Key, list, s);
-                if (sug != null) result.Add(sug);
+                if (sug == null) continue;
+                var placed = list.Where(x => x.HasPos).ToList();
+                if (placed.Count > 0) { sug.HasPos = true; sug.Pos = placed[0].Pos; sug.Places = placed.Count; }
+                result.Add(sug);
             }
             return result.OrderByDescending(x => x.Priority).Take(MaxFix).ToList();
         }
@@ -56,6 +64,13 @@ namespace BaseAnalytics.Core
 
         static string Ids(List<Alert> list, string prefix) =>
             string.Join(", ", list.Take(3).Select(a => prefix + Id(a))) + (list.Count > 3 ? Invariant($" and {list.Count - 3} more") : "");
+
+        /// <summary>Power networks named by what is on them: "the network with Main bank".</summary>
+        static string Nets(List<Alert> list, Snapshot s)
+        {
+            var names = list.Take(2).Select(a => s.Power.FirstOrDefault(p => p.Id.ToString() == Id(a)) is PowerNetInfo p ? PowerDiagnosis.ShortName(p) : "network #" + Id(a));
+            return string.Join(" and ", names) + (list.Count > 2 ? Invariant($" (+{list.Count - 2} more)") : "");
+        }
 
         static string Plural(int n, string one, string many) => n == 1 ? one : Invariant($"{n} {many}");
 
@@ -77,7 +92,7 @@ namespace BaseAnalytics.Core
                 case "pipe.burst":
                     return S(90, "Pipes", Invariant($"Replace burst pipes on {Ids(list, "network #")}"), a.Hint);
                 case "power.short":
-                    return S(88, "Power", Invariant($"Fix the power shortage on {Ids(list, "network #")}"), a.Hint);
+                    return S(88, "Power", Invariant($"Fix the power shortage on {Nets(list, s)}"), a.Hint);
                 case "room.pollutant":
                 case "room.volatiles":
                     return S(86, "Atmosphere", a.Title, a.Hint);
@@ -94,14 +109,14 @@ namespace BaseAnalytics.Core
                 case "power.deficit":
                     return DeficitFix(list, s);
                 case "power.cable":
-                    return S(list.Any(x => x.Severity == Severity.Critical) ? 90 : 72, "Power", Invariant($"Upgrade cables on {Ids(list, "network #")} before they burn"), a.Hint, "topic:cables");
+                    return S(list.Any(x => x.Severity == Severity.Critical) ? 90 : 72, "Power", Invariant($"Upgrade cables on {Nets(list, s)} before they burn"), a.Hint, "topic:cables");
                 case "player.suitAir":
                 case "player.suitBattery":
                     return S(66, "Player", a.Title.Replace(" low", "") + ": refill/swap it", a.Hint);
                 case "pipe.stressed":
                     return S(64, "Pipes", Invariant($"Lower the pressure on {Ids(list, "pipe network #")}"), a.Hint);
                 case "power.batteryLow":
-                    return S(62, "Power", Invariant($"Recharge batteries on {Ids(list, "network #")}"), a.Hint);
+                    return S(62, "Power", Invariant($"Recharge batteries on {Nets(list, s)}"), a.Hint);
                 case "pipe.damaged":
                     return S(60, "Pipes", Invariant($"Replace damaged pipes on {Ids(list, "network #")}"), a.Hint);
                 case "pipe.liquid":

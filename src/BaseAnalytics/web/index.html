@@ -64,6 +64,13 @@
   .steps .none::before { content: "✓"; background: #173d27; color: var(--good); }
   .guideBtn { grid-column: 2; margin-top: 4px; justify-self: start; background: var(--panel2); color: var(--info); border: 1px solid #24476d; border-radius: 6px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
   .guideBtn:hover { background: #16304d; }
+  .steps li > * { grid-column: 2; }
+  .locBtn { background: none; border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; margin-left: 6px; cursor: pointer; font-size: 12px; line-height: 18px; color: var(--text); }
+  .locBtn:hover { background: #16304d; border-color: #24476d; }
+  .where { color: var(--accent); font-size: 12px; }
+  .tip { font-size: 12px; color: var(--muted); background: var(--panel2); border-radius: 6px; padding: 6px 10px; margin: -4px 0 12px; }
+  .net .bats li { align-items: center; }
+  #flash { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #16304d; border: 1px solid #24476d; color: var(--text); padding: 8px 16px; border-radius: 8px; display: none; z-index: 5; }
   dialog#guide { max-width: 860px; width: calc(100% - 40px); max-height: calc(100vh - 60px); background: var(--panel); color: inherit; border: 1px solid var(--panel2); border-radius: 12px; padding: 22px 26px; }
   dialog#guide::backdrop { background: rgba(0,0,0,.6); }
   #guide h3 { margin: 0 0 4px; font-size: 20px; } #guide .goal { color: var(--muted); margin: 0 0 16px; }
@@ -186,6 +193,7 @@
   <section class="card span12 live" data-tab="power">
     <h2>Power diagnosis</h2>
     <div id="powerVerdict" class="verdict"></div>
+    <div id="powerTip" class="tip" style="display:none"></div>
     <div id="powerNets" class="nets"></div>
   </section>
 
@@ -237,6 +245,7 @@
     <div id="guideList" class="chips"></div>
   </section>
 </main>
+<div id="flash"></div>
 <dialog id="guide"><button class="close" onclick="this.closest('dialog').close()" aria-label="Close">×</button><div id="guideBody"></div></dialog>
 <script>
 "use strict";
@@ -297,8 +306,8 @@ function render(s) {
   $("alertCount").textContent = s.alerts.length;
   $("alerts").innerHTML = s.alerts.length ? s.alerts.map(a => `
     <div class="alert ${a.severity}">
-      <span class="m">${esc(a.category)} · ${ago(w.simTime, a.raisedAt)}${a.pos ? ` · at ${a.pos.map(n => Math.round(n)).join(", ")}` : ""}</span>
-      <div class="t">${esc(a.title)}</div><div class="h">${esc(a.hint)}</div>
+      <span class="m">${esc(a.category)} · ${ago(w.simTime, a.raisedAt)}</span>
+      <div class="t">${esc(a.title)}</div><div class="h">${esc(a.hint)}</div>${a.where ? `<div><span class="where">📍 ${esc(a.where)}</span>${locBtn(a, a.title)}</div>` : ""}
     </div>`).join("") : `<div class="empty">No problems found. Everything looks healthy.</div>`;
 
   const p = s.player;
@@ -342,7 +351,7 @@ function render(s) {
     { h: "N2", num: 1, v: r => fmt(r.n2, 1) },
     { h: "Volatiles", num: 1, v: r => fmt(r.volatiles, 2) },
     { h: "Pollutant", num: 1, v: r => fmt(r.pollutant, 2), cls: r => r.pollutant > .5 ? "bad" : "" },
-    { h: "Where", v: r => r.pos.map(n => Math.round(n)).join(", ") },
+    { h: "Where", html: 1, v: r => `<span class="where">${esc(r.where)}</span>${locBtn(r, "Room #" + r.id)}` },
   ], [...s.rooms].sort((a, b) => (b.habitat - a.habitat) || b.cells - a.cells), "No enclosed rooms.");
 
   table($("pipeTable"), [
@@ -354,6 +363,7 @@ function render(s) {
     { h: "Strain", num: 1, v: r => r.stressed || "-", cls: r => r.stressed ? "warn" : "" },
     { h: "Burst", num: 1, v: r => r.burst || "-", cls: r => r.burst ? "bad" : "" },
     { h: "Damage", num: 1, v: r => r.worstDamage ? Math.round(r.worstDamage * 100) + "%" : "-", cls: r => r.worstDamage >= .5 ? "warn" : "" },
+    { h: "Where", html: 1, v: r => `<span class="where">${esc(r.where)}</span>${locBtn(r, "Pipe network #" + r.id)}` },
   ], [...s.pipes].sort((a, b) => (b.burst - a.burst) || (b.stressed - a.stressed) || b.pressure - a.pressure), "No pipe networks.");
 
   table($("plantTable"), [
@@ -368,7 +378,7 @@ function render(s) {
     { h: "State", v: r => r.broken ? "broken" : r.error ? "error" : "damaged", cls: r => r.broken ? "bad" : "warn" },
     { h: "Damage", num: 1, v: r => Math.round(r.damage * 100) + "%" },
     { h: "Power", v: r => r.powered ? "yes" : "no" },
-    { h: "Where", v: r => r.pos.map(n => Math.round(n)).join(", ") },
+    { h: "Where", html: 1, v: r => `<span class="where">${esc(r.where)}</span>${locBtn(r, r.name || r.prefab)}` },
   ], s.devices, `All ${w.devices} devices are fine.`);
 }
 
@@ -378,9 +388,26 @@ function renderSteps(el, items, emptyText, isFix) {
   el.innerHTML = items.map(x => {
     const cls = isFix ? (x.priority >= 80 ? "p-high" : x.priority >= 50 ? "p-mid" : "p-low") : "";
     const btn = helpButton(x.guideId);
-    return `<li class="${cls}"><span class="t">${esc(x.title)}<span class="c">${esc(x.category)}</span></span><span class="w">${esc(x.why)}</span>${btn}</li>`;
+    const where = x.where ? `<span><span class="where">📍 ${esc(x.where)}${x.places > 1 ? ` (first of ${x.places})` : ""}</span>${locBtn(x, x.title)}</span>` : "";
+    return `<li class="${cls}"><span class="t">${esc(x.title)}<span class="c">${esc(x.category)}</span></span><span class="w">${esc(x.why)}</span>${where}${btn}</li>`;
   }).join("");
 }
+
+// --- find it in game ----------------------------------------------------
+// Short marker text: "Power network with Main bank (#42): batteries low" -> "Main bank (#42)".
+const shortLabel = t => String(t || "").replace(/^(Power network|Network|Recharge batteries on the network) with /i, "").split(": ")[0].slice(0, 48);
+const locBtn = (o, label) => o && o.pos ? `<button class="locBtn" title="Show a marker on your screen in game" data-loc="${o.pos.join(",")}" data-label="${esc(shortLabel(label))}">📍</button>` : "";
+let flashTimer = 0;
+function flash(text) { const f = $("flash"); f.textContent = text; f.style.display = "block"; clearTimeout(flashTimer); flashTimer = setTimeout(() => f.style.display = "none", 4000); }
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-loc]");
+  if (!b) return;
+  const [x, y, z] = b.dataset.loc.split(",");
+  try {
+    const r = await getJson(`/api/locate?x=${x}&y=${y}&z=${z}&label=${encodeURIComponent(b.dataset.label)}`);
+    flash(r.ok ? `Marker placed in game: look for "${b.dataset.label}". It disappears when you get there.` : "Could not place the marker.");
+  } catch { flash("Can't reach the game. Is Stationeers running?"); }
+});
 
 // --- build guides -------------------------------------------------------
 const helpButton = id => !id ? "" : `<button class="guideBtn" data-guide="${esc(id)}">${id.startsWith("topic:") ? "Explain ▸" : "How to build ▸"}</button>`;
@@ -414,12 +441,20 @@ function renderPower(s) {
   const nets = s.power.filter(n => n.devices || n.batteries)
     .sort((a, b) => (statusRank[b.status] - statusRank[a.status]) || (b.demand - a.demand));
   if (!nets.length) { $("powerNets").innerHTML = `<div class="muted">No power networks.</div>`; return; }
+  const netName = id => { const o = s.power.find(x => x.id === id); return o ? o.name.replace(/^Power network with /, "") : "#" + id; };
   const list = items => items.length
-    ? "<ul>" + items.map(d => `<li><span>${esc(d.name)}${d.on === false ? ' <span class="muted">(off)</span>' : ""}${d.to ? ` <span class="link">→ #${d.to}</span>` : ""}</span><span>${watts(d.w)}</span></li>`).join("") + "</ul>"
+    ? "<ul>" + items.slice(0, 12).map(d => `<li><span title="${esc(d.where || "")}">${esc(d.name)}${d.on === false ? ' <span class="muted">(off)</span>' : ""}${d.to ? ` <span class="link">→ ${esc(netName(d.to))}</span>` : ""}${locBtn(d, d.name)}</span><span>${watts(d.w)}</span></li>`).join("") +
+      (items.length > 12 ? `<li class="muted">and ${items.length - 12} more</li>` : "") + "</ul>"
     : `<ul><li class="muted">none</li></ul>`;
+  const bats = n => n.batteryUnits.length ? `<div class="sub">Batteries</div><ul class="bats">` + n.batteryUnits.map(b =>
+      `<li><span>${esc(b.name)} <span class="where">${esc(b.where)}</span>${locBtn(b, b.name)}</span><span class="${b.ratio < .2 ? "warn" : ""}">${Math.round(b.ratio * 100)}%</span></li>`).join("") + "</ul>" : "";
+  const unlabeled = nets.some(n => n.batteryUnits.some(b => !b.labeled) || n.generators.some(g => !g.labeled));
+  $("powerTip").textContent = unlabeled ? "💡 Tip: name your batteries and generators with the Labeller. Their names then show up here, in alerts and in the F8 panel, so you always know which one is which." : "";
+  $("powerTip").style.display = unlabeled ? "" : "none";
   $("powerNets").innerHTML = nets.map(n => `
     <div class="net ${n.status.replace(" ", "")}">
-      <div class="head"><b>Network #${n.id}</b><span class="pill">${esc(n.status)}</span></div>
+      <div class="head"><b>${esc(n.name.replace(/^Power network with /, ""))}</b><span class="pill">${esc(n.status)}</span></div>
+      <div class="muted" style="font-size:11px">network #${n.id}</div>
       <div class="v">${esc(n.verdict)}</div>
       <div class="nums">
         <div><span>Demand</span><b class="${n.demand > n.supply + 1 ? "bad" : ""}">${watts(n.demand)}</b></div>
@@ -428,10 +463,11 @@ function renderPower(s) {
         <div><span>Batteries</span><b>${n.batteries ? Math.round(n.stored / n.capacity * 100) + "%" : "-"}</b></div>
       </div>
       ${n.batteries ? `<div class="muted" style="font-size:12px">${n.batteries} batter${n.batteries > 1 ? "ies" : "y"} · ${joules(n.stored)} of ${joules(n.capacity)} · ${n.rate > 1 ? "charging +" + watts(n.rate) : n.rate < -1 ? "draining " + watts(-n.rate) + " · empty in " + mins(n.minutesLeft) : "steady"}</div>` : ""}
+      ${bats(n)}
       <div class="sub">Generators</div>${list(n.generators)}
       <div class="sub">Biggest users</div>${list(n.consumers)}
-      ${n.fedBy.length ? `<div class="link">Fed by network ${n.fedBy.map(x => "#" + x).join(", ")}</div>` : ""}
-      ${n.feeds.length ? `<div class="link">Feeds network ${n.feeds.map(x => "#" + x).join(", ")}</div>` : ""}
+      ${n.fedBy.length ? `<div class="link">Fed by: ${n.fedBy.map(x => esc(netName(x))).join("; ")}</div>` : ""}
+      ${n.feeds.length ? `<div class="link">Feeds: ${n.feeds.map(x => esc(netName(x))).join("; ")}</div>` : ""}
     </div>`).join("");
 }
 

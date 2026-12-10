@@ -2,6 +2,19 @@
 
 All notable changes to Base Analytics. Versions follow `mod/About/About.xml`.
 
+## 1.2.0
+
+**Which one, and where? Every problem points at the exact thing.**
+
+- **Named by you:** batteries, generators, machines and devices show the name you gave them with the in-game **Labeller** ("Main bank", "North turbines"). Unnamed ones keep the game name.
+- **Power networks are named after what's on them** ("Power network with Main bank, 2× Station Battery (#42)") instead of only a number, in alerts, Fix now, verdicts, diagnostics and the dashboard.
+- **Battery alerts list each battery** by name and charge, emptiest first: "Batteries: Station Battery 6%, Main bank 11%."
+- **Directions from where you stand:** alerts, Fix now items (dashboard and F8 panel), batteries, generators, rooms, pipe networks and devices say "14 m north-east of you, 3 m below you". They're worked out live, so they follow you as you move.
+- **📍 Show in game:** a button on the dashboard puts a marker on your game screen over the thing, or an arrow at the screen edge when it's out of view. It clears when you get there or after 3 minutes. New endpoint: `/api/locate`.
+- **Power tab:** per-battery list with charge and position, 📍 on every generator and user (top 12 shown, "and N more"), "Fed by / Feeds" by name, and a tip to use the Labeller while things are unnamed.
+- **Life support tab:** a Where column with 📍 on rooms, pipe networks and devices.
+- The mod now reports up to 40 generators and users per network (was fewer).
+
 ## 1.1.0
 
 **Learn by asking: search, explainers and a full checkup.**

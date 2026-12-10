@@ -21,7 +21,7 @@ namespace BaseAnalytics
         long _lastSeq;
         readonly List<(Alert alert, float until)> _toasts = new List<(Alert, float)>();
 
-        GUIStyle _box, _title, _text, _small, _hint, _grade, _toastCrit, _toastWarn, _toastInfo;
+        GUIStyle _box, _title, _text, _small, _hint, _grade, _toastCrit, _toastWarn, _toastInfo, _marker;
         Texture2D _bg, _bgCrit, _bgWarn, _bgInfo;
 
         static bool InWorld
@@ -90,6 +90,9 @@ namespace BaseAnalytics
             _toastCrit = new GUIStyle(_box); _toastCrit.normal.background = _bgCrit;
             _toastWarn = new GUIStyle(_box); _toastWarn.normal.background = _bgWarn;
             _toastInfo = new GUIStyle(_box); _toastInfo.normal.background = _bgInfo;
+            _marker = new GUIStyle(_box) { alignment = TextAnchor.MiddleCenter, fontSize = 14, fontStyle = FontStyle.Bold, richText = true, wordWrap = false };
+            _marker.normal.background = _bgInfo;
+            _marker.normal.textColor = Color.white;
         }
 
         static Texture2D Solid(Color c)
@@ -107,6 +110,7 @@ namespace BaseAnalytics
             var st = Shared.Latest;
             if (_visible) DrawPanel(st);
             DrawToasts();
+            DrawMarker();
         }
 
         static string SevColor(Severity s) => s == Severity.Critical ? "#ff6b6b" : s == Severity.Warning ? "#ffc04d" : "#7fb8ff";
@@ -182,6 +186,8 @@ namespace BaseAnalytics
                     var f = st.FixNow[i];
                     GUILayout.Label($"<color={PriorityColor(f.Priority)}>{i + 1}.</color> {f.Title}", _text);
                     GUILayout.Label(f.Why, _hint);
+                    if (f.HasPos)
+                        GUILayout.Label($"<color=#4fc3f7>where:</color> {Where.Describe(f.Pos, s.Player)}{(f.Places > 1 ? $" (first of {f.Places})" : "")}", _small);
                 }
             }
             if (st.BuildNext.Count > 0)
@@ -196,6 +202,42 @@ namespace BaseAnalytics
 
             GUILayout.EndVertical();
             GUILayout.EndArea();
+        }
+
+        /// <summary>
+        /// The "find it" marker from the dashboard: a label on the target when it is on screen,
+        /// otherwise an arrow at the screen edge pointing the way. Clears itself when you arrive.
+        /// </summary>
+        void DrawMarker()
+        {
+            if (!Marker.TryGet(out var pos, out var label)) return;
+            var cam = Camera.main;
+            if (cam == null) return;
+            var world = new Vector3(pos.X, pos.Y, pos.Z);
+            var dist = Vector3.Distance(cam.transform.position, world);
+            if (dist < 2.5f) { Marker.Clear(); return; }
+
+            var sp = cam.WorldToScreenPoint(world);
+            var behind = sp.z < 0f;
+            float sx = sp.x, sy = Screen.height - sp.y;
+            if (behind) { sx = Screen.width - sx; sy = Screen.height - sy; }
+            const float m = 60f;
+            var onScreen = !behind && sx >= m && sx <= Screen.width - m && sy >= m && sy <= Screen.height - m;
+            float cx = Screen.width / 2f, cy = Screen.height / 2f, dx = sx - cx, dy = sy - cy;
+            if (!onScreen)
+            {
+                if (Mathf.Abs(dx) < 1f && Mathf.Abs(dy) < 1f) dy = 1f;
+                var scale = Mathf.Min((cx - m) / Mathf.Max(Mathf.Abs(dx), 0.001f), (cy - m) / Mathf.Max(Mathf.Abs(dy), 0.001f));
+                sx = cx + dx * scale;
+                sy = cy + dy * scale;
+            }
+            var arrow = Mathf.Abs(dx) > Mathf.Abs(dy) ? (dx > 0 ? "→" : "←") : (dy > 0 ? "↓" : "↑");
+            var text = onScreen ? $"▼ {label}  <color=#9fd8ff>{dist:0} m</color>" : $"{arrow} {label}  <color=#9fd8ff>{dist:0} m</color>";
+            var size = _marker.CalcSize(new GUIContent(text));
+            var rect = new Rect(sx - size.x / 2f, onScreen ? sy - size.y - 4f : sy - size.y / 2f, size.x, size.y);
+            rect.x = Mathf.Clamp(rect.x, 4f, Screen.width - size.x - 4f);
+            rect.y = Mathf.Clamp(rect.y, 4f, Screen.height - size.y - 4f);
+            GUI.Label(rect, text, _marker);
         }
 
         void DrawToasts()
