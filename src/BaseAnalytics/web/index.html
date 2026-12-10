@@ -62,6 +62,18 @@
   .steps .c { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-left: 6px; font-weight: 400; }
   .steps .none { color: var(--good); }
   .steps .none::before { content: "✓"; background: #173d27; color: var(--good); }
+  .guideBtn { grid-column: 2; margin-top: 4px; justify-self: start; background: var(--panel2); color: var(--info); border: 1px solid #24476d; border-radius: 6px; padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+  .guideBtn:hover { background: #16304d; }
+  dialog#guide { max-width: 860px; width: calc(100% - 40px); max-height: calc(100vh - 60px); background: var(--panel); color: inherit; border: 1px solid var(--panel2); border-radius: 12px; padding: 22px 26px; }
+  dialog#guide::backdrop { background: rgba(0,0,0,.6); }
+  #guide h3 { margin: 0 0 4px; font-size: 20px; } #guide .goal { color: var(--muted); margin: 0 0 16px; }
+  #guide h4 { margin: 18px 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
+  #guide table { width: 100%; border-collapse: collapse; font-size: 13px; } #guide td, #guide th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--panel2); vertical-align: top; }
+  #guide td.q { white-space: nowrap; } #guide .make { color: var(--muted); font-size: 12px; }
+  #guide ol { padding-left: 22px; margin: 0; } #guide ol li { margin-bottom: 6px; }
+  #guide ul.tips { padding-left: 18px; margin: 0; color: var(--warn); } #guide ul.tips li { margin-bottom: 6px; }
+  #guide .close { float: right; background: none; border: 0; color: var(--muted); font-size: 22px; cursor: pointer; }
+  #guide .note { color: var(--muted); font-size: 12px; margin-top: 16px; }
   .verdict { font-size: 16px; font-weight: 600; padding: 10px 12px; border-radius: 8px; background: var(--panel2); margin-bottom: 12px; border-left: 4px solid var(--good); }
   .verdict.shortage { border-color: var(--bad); } .verdict.onbatteries { border-color: var(--warn); } .verdict.deficit { border-color: #ff9a4d; }
   .nets { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
@@ -169,6 +181,7 @@
     <div class="scroll"><table id="deviceTable"></table></div>
   </section>
 </main>
+<dialog id="guide"><button class="close" onclick="this.closest('dialog').close()" aria-label="Close">×</button><div id="guideBody"></div></dialog>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -308,8 +321,28 @@ function renderSteps(el, items, emptyText, isFix) {
   if (!items || !items.length) { el.innerHTML = `<li class="none"><span class="t">${esc(emptyText)}</span></li>`; return; }
   el.innerHTML = items.map(x => {
     const cls = isFix ? (x.priority >= 80 ? "p-high" : x.priority >= 50 ? "p-mid" : "p-low") : "";
-    return `<li class="${cls}"><span class="t">${esc(x.title)}<span class="c">${esc(x.category)}</span></span><span class="w">${esc(x.why)}</span></li>`;
+    const btn = x.guideId ? `<button class="guideBtn" data-guide="${esc(x.guideId)}">How to build ▸</button>` : "";
+    return `<li class="${cls}"><span class="t">${esc(x.title)}<span class="c">${esc(x.category)}</span></span><span class="w">${esc(x.why)}</span>${btn}</li>`;
   }).join("");
+}
+
+// --- build guides -------------------------------------------------------
+document.addEventListener("click", e => { const b = e.target.closest("[data-guide]"); if (b) openGuide(b.dataset.guide); });
+async function openGuide(id) {
+  const body = $("guideBody");
+  body.innerHTML = `<p class="goal">Loading guide...</p>`;
+  if (!$("guide").open) $("guide").showModal();
+  let data;
+  try { data = await getJson("/api/guides"); } catch { body.innerHTML = `<p class="goal">Could not load the guide. Is the game running?</p>`; return; }
+  const g = data.guides.find(x => x.id === id);
+  if (!g) { body.innerHTML = `<p class="goal">No guide for this yet.</p>`; return; }
+  const parts = g.parts.length ? `<h4>What you need</h4><table><tr><th>Part</th><th>Qty</th><th>What it does</th><th>How to get it</th></tr>` +
+    g.parts.map(p => `<tr><td><b>${esc(p.name)}</b>${p.builds && p.builds.length ? `<div class="make">builds: ${esc(p.builds.join(", "))}</div>` : ""}</td><td class="q">${esc(p.qty)}</td><td>${esc(p.role)}</td><td class="make">${esc(p.make)}</td></tr>`).join("") + "</table>" : "";
+  const steps = g.steps.length ? `<h4>Steps</h4><ol>${g.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : "";
+  const tips = g.tips.length ? `<h4>Watch out</h4><ul class="tips">${g.tips.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : "";
+  const note = !data.catalogItems ? `<p class="note">Game data not loaded yet, so some names may show as internal ids.</p>`
+    : !data.factsLoaded ? `<p class="note">Some details fill in once you are inside a world.</p>` : "";
+  body.innerHTML = `<h3>${esc(g.title)}</h3><p class="goal">${esc(g.goal)}</p>${parts}${steps}${tips}${note}`;
 }
 
 // --- power diagnosis ----------------------------------------------------

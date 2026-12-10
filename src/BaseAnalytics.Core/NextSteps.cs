@@ -12,6 +12,8 @@ namespace BaseAnalytics.Core
         public string Category = "";
         /// <summary>Higher comes first.</summary>
         public int Priority;
+        /// <summary>Id of a build guide that explains how to do it, or empty.</summary>
+        public string GuideId = "";
     }
 
     /// <summary>
@@ -57,8 +59,8 @@ namespace BaseAnalytics.Core
 
         static string Plural(int n, string one, string many) => n == 1 ? one : Invariant($"{n} {many}");
 
-        static Suggestion S(int priority, string category, string title, string why) =>
-            new Suggestion { Priority = priority, Category = category, Title = title, Why = why };
+        static Suggestion S(int priority, string category, string title, string why, string guide = "") =>
+            new Suggestion { Priority = priority, Category = category, Title = title, Why = why, GuideId = guide };
 
         static Suggestion FixFor(string kind, List<Alert> list, Snapshot s)
         {
@@ -108,17 +110,18 @@ namespace BaseAnalytics.Core
                     var why = hasFilter
                         ? "Your filtration unit isn't keeping up: check it has power, a CO2 filter, and an output. Plants also eat CO2."
                         : "Build a Filtration unit with a CO2 filter (or add plants, which breathe CO2).";
-                    return S(56, "Atmosphere", Invariant($"Scrub CO2 in {Ids(list, "room #")} ({a.Title.Split(':').Last().Trim()})"), why);
+                    return S(56, "Atmosphere", Invariant($"Scrub CO2 in {Ids(list, "room #")} ({a.Title.Split(':').Last().Trim()})"), why, hasFilter ? "filtration-check" : "filtration");
                 }
                 case "room.n2o":
                     return S(55, "Atmosphere", a.Title, a.Hint);
                 case "room.cold":
                 case "room.hot":
-                    return S(50, "Atmosphere", Invariant($"{(kind == "room.cold" ? "Heat" : "Cool")} {Ids(list, "room #")}"), a.Title + ". " + a.Hint);
+                    return S(50, "Atmosphere", Invariant($"{(kind == "room.cold" ? "Heat" : "Cool")} {Ids(list, "room #")}"), a.Title + ". " + a.Hint, kind == "room.cold" ? "heating" : "cooling");
                 case "device.broken":
                     return S(48, "Devices", Invariant($"Repair or replace {Plural(n, Name(a), "broken devices")}"), DeviceList(list, s));
                 case "device.error":
-                    return S(45, "Devices", Invariant($"Check {Plural(n, Name(a), "devices")} with an error light"), DeviceList(list, s));
+                    var anyUnpowered = list.Any(x => s.Devices.Any(d => d.Id.ToString() == Id(x) && !d.Powered));
+                    return S(45, "Devices", Invariant($"Check {Plural(n, Name(a), "devices")} with an error light"), DeviceList(list, s), anyUnpowered ? "power-check" : "");
                 case "device.damaged":
                     return S(40, "Devices", Invariant($"Repair {Plural(n, Name(a), "damaged devices")}"), DeviceList(list, s));
                 case "plant.dead":
@@ -171,7 +174,7 @@ namespace BaseAnalytics.Core
             var title = gap > 0
                 ? Invariant($"Close the power gap: about {PowerDiagnosis.Watts(gap)} more generation needed")
                 : "Close the power gap";
-            return S(70, "Power", title, list[0].Hint);
+            return S(70, "Power", title, list[0].Hint, "power-deficit");
         }
 
         static Suggestion PlantFix(List<Alert> list, Snapshot s)
@@ -229,20 +232,20 @@ namespace BaseAnalytics.Core
 
             // Power: generation.
             if (solarPanels == 0 && (deficit || generated < baseDemand))
-                list.Add(S(90, "Power", "Build solar panels",
-                    Invariant($"You have none, and generators make {PowerDiagnosis.Watts(generated)} while the base uses {PowerDiagnosis.Watts(baseDemand)}. Solar refills your batteries every day for free (up to 500 W per panel in full sun).")));
+                list.Add(S(90, "Power", "Build storm-proof solar panels",
+                    Invariant($"You have none, and all your generators together make {PowerDiagnosis.Watts(generated)}{Breakdown(generated, nets.Sum(p => p.WindW))} while the base uses {PowerDiagnosis.Watts(baseDemand)}. Solar refills your batteries every day for free. On Mars, dust storms damage exposed panels: use heavy (storm-resistant) panels or shelter them."), "solar"));
             else if (solarPanels == 0 && generated > 0)
-                list.Add(S(35, "Power", "Add solar panels", "Free daytime power that keeps your batteries topped up, and a backup if the other generators stop."));
+                list.Add(S(35, "Power", "Add solar panels", "Free daytime power that keeps your batteries topped up, and a backup if the other generators stop.", "solar"));
 
             // Power: storage.
             if (capacity <= 0 && generated > 0)
-                list.Add(S(60, "Power", "Build a station battery", "Nothing stores power yet: when generation dips, everything stops at once."));
+                list.Add(S(60, "Power", "Build a station battery", "Nothing stores power yet: when generation dips, everything stops at once.", "battery"));
             else if (capacity > 0 && baseDemand > 1f)
             {
                 var reserveMin = capacity / baseDemand / 60f;
                 if (reserveMin < nightMinutes * 1.5f)
                     list.Add(S(70, "Power", "Add more battery storage",
-                        Invariant($"Full batteries ({FormatJ(capacity)}) run the base ({PowerDiagnosis.Watts(baseDemand)}) for about {AlertEngine.FormatMinutes(reserveMin)}; a night lasts about {AlertEngine.FormatMinutes(nightMinutes)}.")));
+                        Invariant($"Full batteries ({FormatJ(capacity)}) run the base ({PowerDiagnosis.Watts(baseDemand)}) for about {AlertEngine.FormatMinutes(reserveMin)}; a night lasts about {AlertEngine.FormatMinutes(nightMinutes)}."), "battery"));
             }
 
             // Power: wind turbines that barely work here.
@@ -250,7 +253,7 @@ namespace BaseAnalytics.Core
             var wind = nets.Sum(p => p.WindW);
             if (turbines >= 2 && wind / turbines < 20f)
                 list.Add(S(50, "Power", Invariant($"Rethink your {turbines} wind turbines"),
-                    Invariant($"Together they make only {PowerDiagnosis.Watts(wind)} here (thin air or low wind). Solar panels or a fuel generator would do far more with the same materials.")));
+                    Invariant($"Together they make only {PowerDiagnosis.Watts(wind)} here (thin air or low wind). Solar panels or a fuel generator would do far more with the same materials."), "solar"));
 
             // Solar tracking.
             if (solarPanels >= 2 && CountLike(s, "DaylightSensor") == 0)
@@ -265,30 +268,33 @@ namespace BaseAnalytics.Core
             var stuffy = habitats.Where(r => r.CO2KPa > 1f || r.PollutantKPa > 0.1f).ToList();
             if (!hasFilter && stuffy.Count > 0)
                 list.Add(S(75, "Atmosphere", "Build a Filtration unit",
-                    Invariant($"{string.Join(", ", stuffy.Take(3).Select(r => "Room #" + r.Id))} {(stuffy.Count == 1 ? "has" : "have")} CO2 or pollutants building up and nothing removes them.")));
+                    Invariant($"{string.Join(", ", stuffy.Take(3).Select(r => "Room #" + r.Id))} {(stuffy.Count == 1 ? "has" : "have")} CO2 or pollutants building up and nothing removes them."), "filtration"));
             else if (!hasFilter && habitats.Count > 0)
-                list.Add(S(25, "Atmosphere", "Plan a Filtration unit", "Breathing slowly adds CO2. A filtration unit keeps your air clean automatically."));
+                list.Add(S(25, "Atmosphere", "Plan a Filtration unit", "Breathing slowly adds CO2. A filtration unit keeps your air clean automatically.", "filtration"));
 
             var uncomfortable = habitats.Any(r => r.TempK - K < 5f || r.TempK - K > 40f);
             var hasHvac = CountLike(s, "AirConditioner") + CountLike(s, "WallHeater") + CountLike(s, "WallCooler") > 0;
             if (uncomfortable && !hasHvac)
                 list.Add(S(55, "Atmosphere", "Add heating or cooling",
-                    "A breathable room is too cold or too hot and nothing controls its temperature. A wall heater/cooler or an air conditioner fixes that."));
+                    "A breathable room is too cold or too hot and nothing controls its temperature. A wall heater/cooler or an air conditioner fixes that.", habitats.Any(r => r.TempK - K < 5f) ? "heating" : "cooling"));
 
             if (habitats.Count > 0 && CountLike(s, "GasSensor") == 0)
                 list.Add(S(20, "Atmosphere", "Add a gas sensor to your main room",
-                    "Lets logic and IC10 chips react on their own (open vents, start filtration) before things go wrong."));
+                    "Lets logic and IC10 chips react on their own (open vents, start filtration) before things go wrong.", "gas-sensor"));
 
             // Food.
             if (s.Plants.Count == 0)
             {
                 var hungry = s.Player.Present && s.Player.Food < 0.3f;
                 list.Add(S(hungry ? 65 : 40, "Plants", "Start a greenhouse",
-                    (hungry ? "You're running low on food. " : "") + "Hydroponics trays with grow lights give you a steady food supply, and plants turn CO2 into oxygen."));
+                    (hungry ? "You're running low on food. " : "") + "Hydroponics trays with grow lights give you a steady food supply, and plants turn CO2 into oxygen.", "greenhouse"));
             }
 
             return list.OrderByDescending(x => x.Priority).Take(MaxBuild).ToList();
         }
+
+        static string Breakdown(float total, float wind) =>
+            wind >= 1f && total - wind >= 1f ? Invariant($" ({PowerDiagnosis.Watts(total - wind)} generators + {PowerDiagnosis.Watts(wind)} wind)") : "";
 
         static string FormatJ(float j) => j >= 3.6e6f ? Invariant($"{j / 3.6e6f:0.0} kWh") : Invariant($"{j / 3600f:0} Wh");
     }

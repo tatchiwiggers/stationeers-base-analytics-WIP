@@ -10,7 +10,7 @@ namespace BaseAnalytics
     /// <summary>Mod entry point. StationeersLaunchPad calls OnLoaded once at the splash screen.</summary>
     public class Plugin : MonoBehaviour
     {
-        public const string Version = "1.0.3";
+        public const string Version = "1.0.4";
         public const string HarmonyId = "tatchiwiggers.baseanalytics";
 
         public static ConfigEntry<KeyboardShortcut> PanelKey;
@@ -38,7 +38,8 @@ namespace BaseAnalytics
                 DontDestroyOnLoad(go);
                 go.AddComponent<Overlay>();
 
-                if (WebEnabled.Value) WebServer.Start(WebPort.Value);
+                GameKnowledge.LoadFilesInBackground();
+            if (WebEnabled.Value) WebServer.Start(WebPort.Value);
 
                 Debug.Log($"[BaseAnalytics] v{Version} loaded");
             }

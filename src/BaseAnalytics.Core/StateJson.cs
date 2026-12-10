@@ -178,7 +178,7 @@ namespace BaseAnalytics.Core
         {
             w.Name(name).BeginArray();
             foreach (var x in list)
-                w.BeginObject().Prop("title", x.Title).Prop("why", x.Why).Prop("category", x.Category).Prop("priority", x.Priority).EndObject();
+                w.BeginObject().Prop("title", x.Title).Prop("why", x.Why).Prop("category", x.Category).Prop("priority", x.Priority).Prop("guideId", x.GuideId ?? "").EndObject();
             w.EndArray();
         }
 

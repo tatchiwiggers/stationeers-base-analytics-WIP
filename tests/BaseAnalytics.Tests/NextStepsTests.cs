@@ -58,8 +58,9 @@ namespace BaseAnalytics.Tests
         public void Build_next_suggests_solar_first_and_flags_weak_wind()
         {
             var b = NextSteps.BuildNext(RealBase());
-            Assert.Equal("Build solar panels", b[0].Title);
-            Assert.Contains("generators make 752 W", b[0].Why); // 732 W Stirling + 20 W wind
+            Assert.Equal("Build storm-proof solar panels", b[0].Title);
+            Assert.Equal("solar", b[0].GuideId);
+            Assert.Contains("together make 752 W (732 W generators + 20 W wind)", b[0].Why);
             Assert.Contains(b, x => x.Title == "Rethink your 10 wind turbines" && x.Why.Contains("only 20 W"));
             // 7.2 MJ at 1.7 kW lasts over an hour, more than a 10 minute night: no battery advice.
             Assert.DoesNotContain(b, x => x.Title.Contains("battery"));

@@ -47,7 +47,7 @@ namespace BaseAnalytics.Tests
             var s = TwoNetworkBase(solarPanels: 0);
             var v = PowerDiagnosis.Diagnose(s.Power[1], s);
             Assert.Equal(PowerStatus.Deficit, v.Status);
-            Assert.Contains("generators make 732 W but this network uses 1.7 kW", v.Text);
+            Assert.Contains("generators feeding this network make 732 W but this network uses 1.7 kW", v.Text);
             Assert.Contains("drain day and night", v.Text);
             Assert.Contains("about 56 min left", v.Text); // 7.05 MJ / 2087 W = 3378 s
             Assert.Equal(PowerStatus.Deficit, PowerDiagnosis.Overall(s).Status);

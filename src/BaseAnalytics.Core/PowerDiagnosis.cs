@@ -43,7 +43,7 @@ namespace BaseAnalytics.Core
                 var left = AlertEngine.FormatMinutes(p.StoredJ / -p.BatteryRateW / 60f);
                 if (IsDeficit(p, s))
                     return V(PowerStatus.Deficit,
-                        Invariant($"Deficit: generators make {Watts(Upstream(p, s).generated)} but this network uses {Watts(p.DemandW)}, and no solar panels feed it. Batteries ({p.StoredRatio * 100:0}%) drain day and night, about {left} left."));
+                        Invariant($"Deficit: generators feeding this network make {Watts(Upstream(p, s).generated)} but this network uses {Watts(p.DemandW)}, and no solar panels feed it. Batteries ({p.StoredRatio * 100:0}%) drain day and night, about {left} left."));
                 var when = night ? " at night" : storm ? " during the storm" : "";
                 return V(PowerStatus.OnBatteries,
                     Invariant($"OK: running on batteries{when} ({p.StoredRatio * 100:0}%), draining {Watts(-p.BatteryRateW)}, about {left} left."));

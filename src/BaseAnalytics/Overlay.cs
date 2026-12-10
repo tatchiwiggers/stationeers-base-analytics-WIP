@@ -45,6 +45,7 @@ namespace BaseAnalytics
             }
             _wasInWorld = inWorld;
             if (!inWorld) return;
+            GameKnowledge.ReadPrefabsOnce();
 
             var typing = (KeyManager.InputState & KeyInputState.Typing) != 0;
             if (!typing && Plugin.PanelKey != null && Plugin.PanelKey.Value.IsDown())

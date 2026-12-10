@@ -100,6 +100,12 @@ namespace BaseAnalytics
                 case "/api/history":
                     Send(res, Encoding.UTF8.GetBytes(Shared.HistoryJson()), "application/json; charset=utf-8");
                     break;
+                case "/api/guides":
+                    Send(res, Encoding.UTF8.GetBytes(GameKnowledge.GuidesJson()), "application/json; charset=utf-8");
+                    break;
+                case "/api/facts":
+                    Send(res, Encoding.UTF8.GetBytes(GameKnowledge.FactsJson()), "application/json; charset=utf-8");
+                    break;
                 default:
                     res.StatusCode = 404;
                     res.Close();
