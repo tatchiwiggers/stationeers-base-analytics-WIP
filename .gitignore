@@ -1,0 +1,10 @@
+bin/
+obj/
+*.user
+Directory.Build.user.props
+dist/
+# Game code and binaries are copyrighted: never commit them.
+*.dll
+*.pdb
+decomp/
+libs
