@@ -31,6 +31,7 @@
 - [Uninstalling](#uninstalling)
 - [For developers](#for-developers)
 - [Credits](#credits)
+- [License](#license)
 
 ---
 
@@ -538,5 +539,11 @@ dotnet test tests/BaseAnalytics.Tests          # unit tests (no game needed)
 - **Author:** tatchiwiggers
 - Built on [BepInEx](https://github.com/BepInEx/BepInEx), [Harmony](https://github.com/pardeike/Harmony) and [StationeersLaunchPad](https://github.com/StationeersLaunchPad/StationeersLaunchPad).
 - [Stationeers](https://store.steampowered.com/app/544550/Stationeers/) is made by RocketWerkz. This is an unofficial fan mod, not affiliated with or endorsed by RocketWerkz.
+
+## License
+
+Base Analytics is released under the [MIT License](LICENSE). Copyright © 2026 tatchiwiggers.
+
+You're free to use, share, change and build on it, including in your own mods, as long as you keep the copyright notice and license text. The license covers this mod's own code and text only. Stationeers, its game files and its data belong to RocketWerkz and aren't part of this repository.
 
 *Have fun out there, and don't forget to check your CO2.*

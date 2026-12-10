@@ -10,6 +10,7 @@ mkdir -p "$STAGE/BaseAnalytics"
 cp -r mod/About "$STAGE/BaseAnalytics/"
 cp src/BaseAnalytics/bin/Release/netstandard2.1/BaseAnalytics.dll "$STAGE/BaseAnalytics/"
 cp scripts/install.ps1 "$STAGE/"
+cp LICENSE "$STAGE/LICENSE.txt"
 cat > "$STAGE/HOW_TO_INSTALL.txt" <<EOF
 Base Analytics v$VERSION for Stationeers
 
@@ -26,6 +27,6 @@ EOF
 mkdir -p dist
 rm -f "dist/BaseAnalytics-v$VERSION.zip"
 OUT="$PWD/dist/BaseAnalytics-v$VERSION.zip"
-(cd "$STAGE" && python3 -m zipfile -c "$OUT" BaseAnalytics install.ps1 HOW_TO_INSTALL.txt)
+(cd "$STAGE" && python3 -m zipfile -c "$OUT" BaseAnalytics install.ps1 HOW_TO_INSTALL.txt LICENSE.txt)
 rm -rf "$STAGE"
 python3 -m zipfile -l "$OUT"

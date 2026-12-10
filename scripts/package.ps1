@@ -15,6 +15,7 @@ New-Item -ItemType Directory -Force "$stage\BaseAnalytics" | Out-Null
 Copy-Item -Recurse "mod\About" "$stage\BaseAnalytics\"
 Copy-Item "src\BaseAnalytics\bin\Release\netstandard2.1\BaseAnalytics.dll" "$stage\BaseAnalytics\"
 Copy-Item "scripts\install.ps1" "$stage\"
+Copy-Item "LICENSE" "$stage\LICENSE.txt"
 
 $howTo = @"
 Base Analytics v$version for Stationeers
