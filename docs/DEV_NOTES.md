@@ -39,7 +39,7 @@ Only a compiling skeleton exists so far.
 - Mod loader: **StationeersLaunchPad (SLP) v1.3.0** on **BepInEx 5.4.23.6** (win_x64).
   - Install BepInEx next to `rocketstation.exe`.
   - Put the SLP client zip contents in `BepInEx\plugins\`.
-  - Mods go in `Documents\my games\Stationeers\mods\<ModFolder>\`, with `About\About.xml` and the DLL.
+  - Mods go in `Documents\My Games\Stationeers\mods\<ModFolder>\`, with `About\About.xml` and the DLL.
   - SLP loads any `*.dll` in a mod folder.
   - StationeersMods is discontinued; do not use it.
 - Build: .NET 8 SDK, `dotnet build src/BaseAnalytics -c Release`.
@@ -254,7 +254,7 @@ Suit:
 The development PC has no GPU and cannot run the game, so in-game testing happens on the owner's gaming PC.
 1. Install BepInEx 5.4.23.6 (win_x64) into the game folder.
 2. Install SLP v1.3.0 (client) into `BepInEx\plugins\`.
-3. Copy the `mod/` output to `Documents\my games\Stationeers\mods\BaseAnalytics\`.
+3. Copy the `mod/` output to `Documents\My Games\Stationeers\mods\BaseAnalytics\`.
 4. Check `BepInEx\LogOutput.log` for `[BaseAnalytics]` lines.
 
 ## Open items
