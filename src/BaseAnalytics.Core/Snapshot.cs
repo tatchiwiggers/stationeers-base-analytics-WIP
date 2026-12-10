@@ -27,6 +27,8 @@ namespace BaseAnalytics.Core
         /// <summary>Only devices with a problem (error light, damage, broken).</summary>
         public List<DeviceInfo> Devices = new List<DeviceInfo>();
         public int DeviceCount;
+        /// <summary>How many of each device the base has, by prefab name (e.g. "StructureSolarPanel").</summary>
+        public Dictionary<string, int> DeviceTypes = new Dictionary<string, int>();
         public List<FireInfo> Fires = new List<FireInfo>();
         public PlayerInfo Player = new PlayerInfo();
         public List<PlantInfo> Plants = new List<PlantInfo>();
@@ -94,6 +96,8 @@ namespace BaseAnalytics.Core
         public float SolarW;
         /// <summary>Solar panels on this network, producing or not (they make 0 W at night).</summary>
         public int SolarPanels;
+        public float WindW;
+        public int WindTurbines;
         public int Batteries;
         public float StoredJ;
         public float CapacityJ;

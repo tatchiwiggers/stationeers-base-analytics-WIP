@@ -9,7 +9,10 @@ namespace BaseAnalytics
     /// <summary>In-game panel (hotkey, default F8) and alert pop-ups. Read-only: never takes mouse or keyboard focus.</summary>
     public class Overlay : MonoBehaviour
     {
-        const int MaxPanelAlerts = 12;
+        const int MaxPanelFix = 5;
+        const int MaxPanelBuild = 3;
+
+        static string PriorityColor(int p) => p >= 80 ? "#ff6b6b" : p >= 50 ? "#ffc04d" : "#7fb8ff";
         const int MaxToasts = 4;
         const float K = 273.15f;
 
@@ -166,21 +169,26 @@ namespace BaseAnalytics
                 GUILayout.Label($"<b>Weather</b>  {s.Weather.State}{(s.Weather.Running ? "" : $" in {AlertEngine.FormatMinutes(s.Weather.SecondsUntil / 60f)}")}", _text);
 
             GUILayout.Space(6);
-            if (st.Alerts.Count == 0)
+            if (st.FixNow.Count == 0)
             {
-                GUILayout.Label("<color=#5ee38b>No problems found.</color>", _text);
+                GUILayout.Label("<color=#5ee38b><b>Fix now:</b> nothing, all good.</color>", _text);
             }
             else
             {
-                GUILayout.Label($"<b>Alerts ({st.Alerts.Count})</b>", _text);
-                for (var i = 0; i < st.Alerts.Count && i < MaxPanelAlerts; i++)
+                GUILayout.Label($"<b>Fix now</b>  <color=#8b97a8>({st.Alerts.Count} alert{(st.Alerts.Count == 1 ? "" : "s")})</color>", _text);
+                for (var i = 0; i < st.FixNow.Count && i < MaxPanelFix; i++)
                 {
-                    var a = st.Alerts[i];
-                    GUILayout.Label($"<color={SevColor(a.Severity)}>●</color> {a.Title}", _text);
-                    GUILayout.Label(a.Hint, _hint);
+                    var f = st.FixNow[i];
+                    GUILayout.Label($"<color={PriorityColor(f.Priority)}>{i + 1}.</color> {f.Title}", _text);
+                    GUILayout.Label(f.Why, _hint);
                 }
-                if (st.Alerts.Count > MaxPanelAlerts)
-                    GUILayout.Label($"+{st.Alerts.Count - MaxPanelAlerts} more on the dashboard", _small);
+            }
+            if (st.BuildNext.Count > 0)
+            {
+                GUILayout.Space(4);
+                GUILayout.Label("<b>Build next</b>", _text);
+                for (var i = 0; i < st.BuildNext.Count && i < MaxPanelBuild; i++)
+                    GUILayout.Label($"<color=#7fb8ff>+</color> {st.BuildNext[i].Title}", _text);
             }
             if (Plugin.WebEnabled.Value)
                 GUILayout.Label($"Dashboard: http://localhost:{Plugin.WebPort.Value}/   ·   {Plugin.PanelKey.Value} closes", _small);

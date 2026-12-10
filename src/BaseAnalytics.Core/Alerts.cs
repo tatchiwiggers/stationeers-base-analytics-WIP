@@ -44,6 +44,8 @@ namespace BaseAnalytics.Core
         public string Grade = "A";
         public Dictionary<string, int> CategoryScores = new Dictionary<string, int>();
         public HistoryPoint[] History = new HistoryPoint[0];
+        public List<Suggestion> FixNow = new List<Suggestion>();
+        public List<Suggestion> BuildNext = new List<Suggestion>();
         /// <summary>Increments with every published state.</summary>
         public long Sequence;
     }

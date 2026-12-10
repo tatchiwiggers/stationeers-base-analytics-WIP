@@ -93,6 +93,8 @@ namespace BaseAnalytics.Core
                 Grade = grade,
                 CategoryScores = perCat,
                 History = _history.ToArray(),
+                FixNow = NextSteps.FixNow(snap, active),
+                BuildNext = NextSteps.BuildNext(snap),
                 Sequence = ++_seq,
             };
         }

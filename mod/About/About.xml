@@ -3,7 +3,7 @@
   <Name>Base Analytics</Name>
   <ModID>tatchiwiggers.baseanalytics</ModID>
   <Author>tatchiwiggers</Author>
-  <Version>1.0.2</Version>
+  <Version>1.0.3</Version>
   <Description>Live analytics for your base: atmosphere, pipes, power, devices, weather, vitals and plants, with alerts in game and on a local web dashboard. Single player.</Description>
   <Tags>
     <Tag>Utility</Tag>

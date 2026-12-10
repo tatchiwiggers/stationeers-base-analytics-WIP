@@ -30,6 +30,13 @@ namespace BaseAnalytics.Core
             foreach (var a in st.Alerts) Alert(w, a);
             w.EndArray();
 
+            Suggestions(w, "fixNow", st.FixNow);
+            Suggestions(w, "buildNext", st.BuildNext);
+
+            w.Name("deviceTypes").BeginObject();
+            foreach (var kv in s.DeviceTypes) w.Prop(kv.Key, kv.Value);
+            w.EndObject();
+
             w.Name("log").BeginArray();
             for (var i = st.Log.Count - 1; i >= 0 && i >= st.Log.Count - 60; i--)
             {
@@ -164,6 +171,14 @@ namespace BaseAnalytics.Core
                 if (d.LinkedNetwork != 0) w.Prop("to", d.LinkedNetwork);
                 w.EndObject();
             }
+            w.EndArray();
+        }
+
+        static void Suggestions(JsonWriter w, string name, List<Suggestion> list)
+        {
+            w.Name(name).BeginArray();
+            foreach (var x in list)
+                w.BeginObject().Prop("title", x.Title).Prop("why", x.Why).Prop("category", x.Category).Prop("priority", x.Priority).EndObject();
             w.EndArray();
         }
 

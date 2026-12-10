@@ -51,6 +51,17 @@
   .log { font-size: 12px; max-height: 260px; overflow: auto; }
   .log div { padding: 2px 0; border-bottom: 1px solid #1c2531; }
   .pill { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 8px; background: var(--panel2); color: var(--muted); }
+  .next.fix { border-top: 3px solid var(--warn); } .next.build { border-top: 3px solid var(--info); }
+  .steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: flex; flex-direction: column; gap: 10px; }
+  .steps li { counter-increment: step; display: grid; grid-template-columns: 30px 1fr; gap: 2px 10px; align-items: start; }
+  .steps li::before { content: counter(step); grid-row: span 2; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--panel2); }
+  .fix .steps li.p-high::before { background: #5a1d1d; color: var(--bad); }
+  .fix .steps li.p-mid::before { background: #4a3a12; color: var(--warn); }
+  .fix .steps li.p-low::before, .build .steps li::before { background: #16304d; color: var(--info); }
+  .steps .t { font-weight: 600; } .steps .w { color: var(--muted); font-size: 12.5px; }
+  .steps .c { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-left: 6px; font-weight: 400; }
+  .steps .none { color: var(--good); }
+  .steps .none::before { content: "✓"; background: #173d27; color: var(--good); }
   .verdict { font-size: 16px; font-weight: 600; padding: 10px 12px; border-radius: 8px; background: var(--panel2); margin-bottom: 12px; border-left: 4px solid var(--good); }
   .verdict.shortage { border-color: var(--bad); } .verdict.onbatteries { border-color: var(--warn); } .verdict.deficit { border-color: #ff9a4d; }
   .nets { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
@@ -93,6 +104,16 @@
   <section class="card span8 live">
     <h2>Alerts <span class="pill" id="alertCount">0</span></h2>
     <div class="alerts" id="alerts"></div>
+  </section>
+
+  <section class="card span6 live next fix">
+    <h2>🛠 Fix now</h2>
+    <ol class="steps" id="fixNow"></ol>
+  </section>
+
+  <section class="card span6 live next build">
+    <h2>🏗 Build next</h2>
+    <ol class="steps" id="buildNext"></ol>
   </section>
 
   <section class="card span6 live">
@@ -238,6 +259,8 @@ function render(s) {
     : `<div class="muted">Nothing yet.</div>`;
 
   renderPower(s);
+  renderSteps($("fixNow"), s.fixNow, "Nothing to fix. Your base is healthy.", true);
+  renderSteps($("buildNext"), s.buildNext, "No suggestions right now. Your base has the basics covered.", false);
 
   table($("roomTable"), [
     { h: "Room", v: r => "#" + r.id + (r.fire ? " 🔥" : "") },
@@ -278,6 +301,15 @@ function render(s) {
     { h: "Power", v: r => r.powered ? "yes" : "no" },
     { h: "Where", v: r => r.pos.map(n => Math.round(n)).join(", ") },
   ], s.devices, `All ${w.devices} devices are fine.`);
+}
+
+// --- next steps ---------------------------------------------------------
+function renderSteps(el, items, emptyText, isFix) {
+  if (!items || !items.length) { el.innerHTML = `<li class="none"><span class="t">${esc(emptyText)}</span></li>`; return; }
+  el.innerHTML = items.map(x => {
+    const cls = isFix ? (x.priority >= 80 ? "p-high" : x.priority >= 50 ? "p-mid" : "p-low") : "";
+    return `<li class="${cls}"><span class="t">${esc(x.title)}<span class="c">${esc(x.category)}</span></span><span class="w">${esc(x.why)}</span></li>`;
+  }).join("");
 }
 
 // --- power diagnosis ----------------------------------------------------

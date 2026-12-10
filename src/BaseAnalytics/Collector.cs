@@ -274,6 +274,7 @@ namespace BaseAnalytics
                         if (g < 0) g = 0;
                         info.GeneratedW += g;
                         if (d is SolarPanel) { info.SolarW += g; info.SolarPanels++; }
+                        if (d is global::Objects.WindTurbineGenerator) { info.WindW += g; info.WindTurbines++; }
                         info.Generators.Add(new PowerDeviceInfo { Id = d.ReferenceId, Name = SafeName(d), W = g, On = d.OnOff });
                         continue;
                     }
@@ -318,10 +319,14 @@ namespace BaseAnalytics
         {
             var list = new List<DeviceInfo>();
             var count = 0;
+            var types = s.DeviceTypes;
             Device.AllDevices.ForEach(d =>
             {
                 if (d == null || d.IsBeingDestroyed) return;
                 count++;
+                var prefab = d.PrefabName ?? "";
+                types.TryGetValue(prefab, out var n);
+                types[prefab] = n + 1;
                 var dmg = d.DamageState != null ? Mathf.Clamp01(d.DamageState.TotalRatio) : 0f;
                 var broken = d.IsBroken;
                 var error = d.Error == 1;
