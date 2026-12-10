@@ -141,7 +141,9 @@ namespace BaseAnalytics
             var batt = cap > 0 ? $" · batteries {stored / cap * 100:0}%{(rate < -1 ? $" (empty in {AlertEngine.FormatMinutes(stored / -rate / 60f)})" : rate > 1 ? " charging" : "")}" : "";
             GUILayout.Label($"<b>Power</b>  {Watts(used)} used · {Watts(generated)} generated{batt}", _text);
             var verdict = PowerDiagnosis.Overall(s);
-            var vColor = verdict.Status == PowerStatus.Shortage ? "#ff6b6b" : verdict.Status == PowerStatus.OnBatteries ? "#ffc04d" : "#5ee38b";
+            var vColor = verdict.Status == PowerStatus.Shortage ? "#ff6b6b"
+                : verdict.Status == PowerStatus.Deficit ? "#ff9a4d"
+                : verdict.Status == PowerStatus.OnBatteries ? "#ffc04d" : "#5ee38b";
             GUILayout.Label($"<color={vColor}>{verdict.Text}</color>", _hint);
 
             int habitats = 0; float o2 = 0, temp = 0;

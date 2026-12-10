@@ -92,6 +92,8 @@ namespace BaseAnalytics.Core
         public float ShortfallW;
         public float GeneratedW;
         public float SolarW;
+        /// <summary>Solar panels on this network, producing or not (they make 0 W at night).</summary>
+        public int SolarPanels;
         public int Batteries;
         public float StoredJ;
         public float CapacityJ;

@@ -1,9 +1,9 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <ModMetadata xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <Name>Base Analytics</Name>
   <ModID>tatchiwiggers.baseanalytics</ModID>
   <Author>tatchiwiggers</Author>
-  <Version>1.0.1</Version>
+  <Version>1.0.2</Version>
   <Description>Live analytics for your base: atmosphere, pipes, power, devices, weather, vitals and plants, with alerts in game and on a local web dashboard. Single player.</Description>
   <Tags>
     <Tag>Utility</Tag>

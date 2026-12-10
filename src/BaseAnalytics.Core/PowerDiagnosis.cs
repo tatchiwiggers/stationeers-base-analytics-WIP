@@ -4,7 +4,7 @@ using static System.FormattableString;
 
 namespace BaseAnalytics.Core
 {
-    public enum PowerStatus { Idle, Ok, Charging, OnBatteries, Shortage }
+    public enum PowerStatus { Idle, Ok, Charging, OnBatteries, Deficit, Shortage }
 
     public sealed class PowerVerdict
     {
@@ -19,6 +19,7 @@ namespace BaseAnalytics.Core
         public static string StatusName(PowerStatus s) => s switch
         {
             PowerStatus.Shortage => "shortage",
+            PowerStatus.Deficit => "deficit",
             PowerStatus.OnBatteries => "on batteries",
             PowerStatus.Charging => "charging",
             PowerStatus.Ok => "ok",
@@ -40,6 +41,9 @@ namespace BaseAnalytics.Core
             if (p.Batteries > 0 && p.BatteryRateW < -1f)
             {
                 var left = AlertEngine.FormatMinutes(p.StoredJ / -p.BatteryRateW / 60f);
+                if (IsDeficit(p, s))
+                    return V(PowerStatus.Deficit,
+                        Invariant($"Deficit: generators make {Watts(Upstream(p, s).generated)} but this network uses {Watts(p.DemandW)}, and no solar panels feed it. Batteries ({p.StoredRatio * 100:0}%) drain day and night, about {left} left."));
                 var when = night ? " at night" : storm ? " during the storm" : "";
                 return V(PowerStatus.OnBatteries,
                     Invariant($"OK: running on batteries{when} ({p.StoredRatio * 100:0}%), draining {Watts(-p.BatteryRateW)}, about {left} left."));
@@ -65,6 +69,34 @@ namespace BaseAnalytics.Core
             return V(PowerStatus.Ok, Invariant($"OK: supplied{from}, devices use {Watts(p.DemandW)}."));
         }
 
+        /// <summary>Generation and solar panel count on this network and the networks feeding it directly.</summary>
+        public static (float generated, int solarPanels) Upstream(PowerNetInfo p, Snapshot s)
+        {
+            var gen = p.GeneratedW;
+            var panels = p.SolarPanels;
+            foreach (var id in p.FedBy)
+            {
+                foreach (var other in s.Power)
+                {
+                    if (other.Id != id) continue;
+                    gen += other.GeneratedW;
+                    panels += other.SolarPanels;
+                }
+            }
+            return (gen, panels);
+        }
+
+        /// <summary>
+        /// Batteries draining while nothing that could refill them later (solar) feeds the network:
+        /// waiting for daytime will not help.
+        /// </summary>
+        public static bool IsDeficit(PowerNetInfo p, Snapshot s)
+        {
+            if (p.Batteries == 0 || p.BatteryRateW >= -1f) return false;
+            var (gen, panels) = Upstream(p, s);
+            return panels == 0 && gen < p.DemandW;
+        }
+
         /// <summary>The verdict for the whole base: the worst network wins.</summary>
         public static PowerVerdict Overall(Snapshot s)
         {
@@ -80,7 +112,8 @@ namespace BaseAnalytics.Core
 
         static int Rank(PowerStatus s) => s switch
         {
-            PowerStatus.Shortage => 4,
+            PowerStatus.Shortage => 5,
+            PowerStatus.Deficit => 4,
             PowerStatus.OnBatteries => 3,
             PowerStatus.Charging => 2,
             PowerStatus.Ok => 1,

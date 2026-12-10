@@ -273,7 +273,7 @@ namespace BaseAnalytics
                         var g = d.GetGeneratedPower(net);
                         if (g < 0) g = 0;
                         info.GeneratedW += g;
-                        if (d is SolarPanel) info.SolarW += g;
+                        if (d is SolarPanel) { info.SolarW += g; info.SolarPanels++; }
                         info.Generators.Add(new PowerDeviceInfo { Id = d.ReferenceId, Name = SafeName(d), W = g, On = d.OnOff });
                         continue;
                     }

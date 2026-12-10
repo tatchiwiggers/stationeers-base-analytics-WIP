@@ -52,10 +52,10 @@
   .log div { padding: 2px 0; border-bottom: 1px solid #1c2531; }
   .pill { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 8px; background: var(--panel2); color: var(--muted); }
   .verdict { font-size: 16px; font-weight: 600; padding: 10px 12px; border-radius: 8px; background: var(--panel2); margin-bottom: 12px; border-left: 4px solid var(--good); }
-  .verdict.shortage { border-color: var(--bad); } .verdict.onbatteries { border-color: var(--warn); }
+  .verdict.shortage { border-color: var(--bad); } .verdict.onbatteries { border-color: var(--warn); } .verdict.deficit { border-color: #ff9a4d; }
   .nets { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
   .net { background: var(--panel2); border-radius: 8px; padding: 10px 12px; border-top: 3px solid var(--good); }
-  .net.shortage { border-color: var(--bad); } .net.onbatteries { border-color: var(--warn); } .net.idle { border-color: var(--line); }
+  .net.shortage { border-color: var(--bad); } .net.onbatteries { border-color: var(--warn); } .net.deficit { border-color: #ff9a4d; } .net.idle { border-color: var(--line); }
   .net .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .net .v { color: var(--muted); font-size: 12px; margin: 4px 0 8px; }
   .net .nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; font-size: 12px; margin-bottom: 8px; }
@@ -281,7 +281,7 @@ function render(s) {
 }
 
 // --- power diagnosis ----------------------------------------------------
-const statusRank = { shortage: 4, "on batteries": 3, charging: 2, ok: 1, idle: 0 };
+const statusRank = { shortage: 5, deficit: 4, "on batteries": 3, charging: 2, ok: 1, idle: 0 };
 function renderPower(s) {
   const v = s.powerVerdict;
   const vEl = $("powerVerdict");

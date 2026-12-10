@@ -222,6 +222,14 @@ namespace BaseAnalytics.Core
                     Add(list, $"power.short.{p.Id}", Severity.Critical, "Power", $"{name}: not enough power ({p.DemandW:0} W needed, {p.SupplyW:0} W available)",
                         PowerHint(snap, p));
 
+                if (PowerDiagnosis.IsDeficit(p, snap))
+                {
+                    var gen = PowerDiagnosis.Upstream(p, snap).generated;
+                    var left = FormatMinutes(p.StoredJ / -p.BatteryRateW / 60f);
+                    Add(list, $"power.deficit.{p.Id}", Severity.Warning, "Power", $"{name}: power deficit, batteries empty in {left}",
+                        $"Generators make {PowerDiagnosis.Watts(gen)} but devices use {PowerDiagnosis.Watts(p.DemandW)}, and no solar panels feed this network, so daytime won't refill the batteries. Add generation or turn devices off.");
+                }
+
                 if (p.Batteries > 0 && p.CapacityJ > 0)
                 {
                     var draining = p.BatteryRateW < -1f;

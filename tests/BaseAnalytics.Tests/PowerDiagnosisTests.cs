@@ -1,28 +1,30 @@
+using System.Linq;
 using BaseAnalytics.Core;
 using Xunit;
 
 namespace BaseAnalytics.Tests
 {
     /// <summary>
-    /// Built from a real base reading: solar charges two batteries on one network, and the batteries
-    /// power the base on another. The game counts "room left in the batteries" as demand on the
-    /// charging side; the collector moves that into ChargingW, so none of this is a shortage.
+    /// Built from a real base reading: three Stirling engines charge two batteries on one network,
+    /// and the batteries power the base on another. The game counts "room left in the batteries" as
+    /// demand on the charging side; the collector moves that into ChargingW, so none of this is a
+    /// shortage. With no solar panels anywhere, the drain is a deficit that daytime won't fix.
     /// </summary>
     public class PowerDiagnosisTests
     {
-        static Snapshot NightBase()
+        static Snapshot TwoNetworkBase(int solarPanels)
         {
             var s = new Snapshot { SimTime = 100, SunUp = false };
             var chargingSide = new PowerNetInfo
             {
-                Id = 130526, Devices = 6, SupplyW = 672, UsedW = 672, GeneratedW = 672, SolarW = 0,
-                DemandW = 0, ChargingW = 171_732,
+                Id = 130526, Devices = 6, SupplyW = 732, UsedW = 732, GeneratedW = 732, SolarW = 0,
+                SolarPanels = solarPanels, DemandW = 0, ChargingW = 151_135,
             };
             chargingSide.Feeds.Add(169250);
             var baseSide = new PowerNetInfo
             {
-                Id = 169250, Devices = 20, SupplyW = 7_028_943, UsedW = 1680, DemandW = 1680,
-                Batteries = 2, StoredJ = 7_027_263, CapacityJ = 7_200_000, BatteryRateW = -2207,
+                Id = 169250, Devices = 20, SupplyW = 7_048_865, UsedW = 1680, DemandW = 1680,
+                Batteries = 2, StoredJ = 7_048_865, CapacityJ = 7_200_000, BatteryRateW = -2087,
             };
             baseSide.FedBy.Add(130526);
             s.Power.Add(chargingSide);
@@ -33,37 +35,45 @@ namespace BaseAnalytics.Tests
         [Fact]
         public void Charging_side_is_not_a_shortage()
         {
-            var s = NightBase();
+            var s = TwoNetworkBase(solarPanels: 0);
             var v = PowerDiagnosis.Diagnose(s.Power[0], s);
             Assert.Equal(PowerStatus.Charging, v.Status);
             Assert.StartsWith("OK: charging side of the batteries for network #169250", v.Text);
         }
 
         [Fact]
-        public void Base_side_runs_on_batteries_at_night_with_time_left()
+        public void No_solar_and_generation_below_use_is_a_deficit()
         {
-            var s = NightBase();
+            var s = TwoNetworkBase(solarPanels: 0);
             var v = PowerDiagnosis.Diagnose(s.Power[1], s);
-            Assert.Equal(PowerStatus.OnBatteries, v.Status);
-            Assert.Contains("at night", v.Text);
-            Assert.Contains("98%", v.Text);
-            Assert.Contains("2.2 kW", v.Text);
-            Assert.Contains("about 53 min left", v.Text); // 7.03 MJ / 2207 W = 3184 s
+            Assert.Equal(PowerStatus.Deficit, v.Status);
+            Assert.Contains("generators make 732 W but this network uses 1.7 kW", v.Text);
+            Assert.Contains("drain day and night", v.Text);
+            Assert.Contains("about 56 min left", v.Text); // 7.05 MJ / 2087 W = 3378 s
+            Assert.Equal(PowerStatus.Deficit, PowerDiagnosis.Overall(s).Status);
         }
 
         [Fact]
-        public void Night_base_raises_no_power_alerts()
+        public void Deficit_raises_a_warning_but_no_shortage()
         {
             var e = new AlertEngine(new Settings { HoldSeconds = 0 });
-            var active = e.Evaluate(NightBase()).active;
-            Assert.DoesNotContain(active, a => a.Category == "Power");
+            var power = e.Evaluate(TwoNetworkBase(solarPanels: 0)).active.Where(a => a.Category == "Power").ToList();
+            var a = Assert.Single(power);
+            Assert.Equal("power.deficit.169250", a.Key);
+            Assert.Equal(Severity.Warning, a.Severity);
+            Assert.Contains("daytime won't refill", a.Hint);
         }
 
         [Fact]
-        public void Overall_verdict_reports_the_most_important_network()
+        public void With_solar_panels_night_drain_is_normal()
         {
-            var v = PowerDiagnosis.Overall(NightBase());
+            var s = TwoNetworkBase(solarPanels: 6);
+            var v = PowerDiagnosis.Diagnose(s.Power[1], s);
             Assert.Equal(PowerStatus.OnBatteries, v.Status);
+            Assert.Equal("OK: running on batteries at night (98%), draining 2.1 kW, about 56 min left.", v.Text);
+
+            var e = new AlertEngine(new Settings { HoldSeconds = 0 });
+            Assert.DoesNotContain(e.Evaluate(s).active, al => al.Category == "Power");
         }
 
         [Fact]
@@ -81,7 +91,7 @@ namespace BaseAnalytics.Tests
         public void Generators_covering_demand_is_ok()
         {
             var s = new Snapshot { SunUp = true };
-            s.Power.Add(new PowerNetInfo { Id = 1, Devices = 3, SupplyW = 1500, DemandW = 900, UsedW = 900, GeneratedW = 1500, SolarW = 1500 });
+            s.Power.Add(new PowerNetInfo { Id = 1, Devices = 3, SupplyW = 1500, DemandW = 900, UsedW = 900, GeneratedW = 1500, SolarW = 1500, SolarPanels = 3 });
             var v = PowerDiagnosis.Diagnose(s.Power[0], s);
             Assert.Equal(PowerStatus.Ok, v.Status);
             Assert.Equal("OK: generators make 1.5 kW, devices use 900 W.", v.Text);
