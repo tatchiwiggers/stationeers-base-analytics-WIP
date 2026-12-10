@@ -494,7 +494,7 @@ dotnet test tests/BaseAnalytics.Tests          # unit tests (no game needed)
 ./scripts/deploy.ps1                           # build and copy to your mods folder (close the game first)
 ```
 
-`scripts/package.sh` builds a release zip (mod + installer + instructions) in `dist/`.
+`scripts/package.ps1` (Windows) or `scripts/package.sh` (Linux/WSL) builds a release zip (mod + installer + instructions) in `dist/`.
 
 ### Project layout
 

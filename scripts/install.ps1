@@ -123,4 +123,5 @@ if (-not $DryRun) {
 Say ""
 Say "Done. Start Stationeers from Steam." "Green"
 Say "The first launch with BepInEx takes a little longer. In the StationeersLaunchPad window, make sure Base Analytics is enabled."
-Say "Log file to send back if anything goes wrong: $(Join-Path $GameDir 'BepInEx\LogOutput.log')"
+Say "Then load a world, press F8 in game, and open http://localhost:8780 in your browser."
+Say "If anything goes wrong, look for 'BaseAnalytics' in: $(Join-Path $env:USERPROFILE 'AppData\LocalLow\Rocketwerkz\rocketstation\Player.log')"
