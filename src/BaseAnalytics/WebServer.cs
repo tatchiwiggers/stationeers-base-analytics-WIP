@@ -103,6 +103,15 @@ namespace BaseAnalytics
                 case "/api/guides":
                     Send(res, Encoding.UTF8.GetBytes(GameKnowledge.GuidesJson()), "application/json; charset=utf-8");
                     break;
+                case "/api/topics":
+                    Send(res, Encoding.UTF8.GetBytes(GameKnowledge.TopicsJson()), "application/json; charset=utf-8");
+                    break;
+                case "/api/search":
+                    Send(res, Encoding.UTF8.GetBytes(GameKnowledge.SearchJson(req.QueryString["q"])), "application/json; charset=utf-8");
+                    break;
+                case "/api/diagnostics":
+                    Send(res, Encoding.UTF8.GetBytes(Core.GuideJson.Diagnostics(Shared.Latest)), "application/json; charset=utf-8");
+                    break;
                 case "/api/facts":
                     Send(res, Encoding.UTF8.GetBytes(GameKnowledge.FactsJson()), "application/json; charset=utf-8");
                     break;

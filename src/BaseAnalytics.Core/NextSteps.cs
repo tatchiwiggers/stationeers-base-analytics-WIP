@@ -93,6 +93,8 @@ namespace BaseAnalytics.Core
                     return S(74, "Atmosphere", Invariant($"Re-pressurise {Ids(list, "room #")}"), a.Title + ". " + a.Hint);
                 case "power.deficit":
                     return DeficitFix(list, s);
+                case "power.cable":
+                    return S(list.Any(x => x.Severity == Severity.Critical) ? 90 : 72, "Power", Invariant($"Upgrade cables on {Ids(list, "network #")} before they burn"), a.Hint, "topic:cables");
                 case "player.suitAir":
                 case "player.suitBattery":
                     return S(66, "Player", a.Title.Replace(" low", "") + ": refill/swap it", a.Hint);

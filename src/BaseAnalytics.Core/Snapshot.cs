@@ -113,7 +113,16 @@ namespace BaseAnalytics.Core
         /// <summary>Networks feeding this one.</summary>
         public List<long> FedBy = new List<long>();
 
+        /// <summary>Power actually flowing on this network, as the game compares it with cable limits (charging included).</summary>
+        public float LoadW;
+        /// <summary>Limit of the weakest cable on this network (0 = unknown / no cables). Above it, cables burn.</summary>
+        public float CableLimitW;
+        public int NormalCables, HeavyCables, SuperHeavyCables, Fuses;
+        /// <summary>Solar panels on this network that storms don't damage.</summary>
+        public int StormProofPanels;
+
         public float StoredRatio => CapacityJ > 0 ? StoredJ / CapacityJ : 0f;
+        public float CableUse => CableLimitW > 0 ? LoadW / CableLimitW : 0f;
     }
 
     public sealed class PowerDeviceInfo

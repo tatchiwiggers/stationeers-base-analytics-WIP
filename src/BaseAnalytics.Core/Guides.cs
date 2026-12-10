@@ -290,6 +290,9 @@ namespace BaseAnalytics.Core
                 .Concat(g.Steps.Concat(g.Tips).SelectMany(t => Token.Matches(t).Cast<Match>().Select(m => m.Groups[1].Value)))
                 .Distinct();
 
+        /// <summary>Prefab names referenced as {PrefabName} in a piece of text.</summary>
+        public static IEnumerable<string> Tokens(string text) => Token.Matches(text).Cast<Match>().Select(m => m.Groups[1].Value);
+
         public static string Fill(string text, Catalog c) => Token.Replace(text, m => c.NameOf(m.Groups[1].Value));
     }
 }

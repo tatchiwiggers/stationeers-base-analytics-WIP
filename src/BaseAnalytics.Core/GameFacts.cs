@@ -17,6 +17,22 @@ namespace BaseAnalytics.Core
         public IEnumerable<WindowFact> SunWindows => Windows.Where(w => !w.BlocksSun);
 
         public IEnumerable<SolarPanelFact> StormProofPanels => SolarPanels.Where(p => p.StormProof);
+
+        /// <summary>Power each cable type carries before it burns ("normal", "heavy", "superHeavy"), in W.</summary>
+        public Dictionary<string, float> CableLimitW = new Dictionary<string, float>();
+
+        /// <summary>Heat exchange multiplier of a regular and an insulated gas pipe (NaN if unknown).</summary>
+        public float PipeHeatScale = float.NaN, InsulatedPipeHeatScale = float.NaN;
+
+        /// <summary>Gas pipes burst above this pressure difference to their surroundings (game constant).</summary>
+        public const float GasPipeMaxKPa = 60795f;
+        public const float LiquidPipeMaxKPa = 6079.5f;
+        /// <summary>Pipes count as stressed above this share of their limit (game constant).</summary>
+        public const float StressedRatio = 0.8f;
+        /// <summary>A gas pipe is damaged once liquid fills more than this share of it (game constant).</summary>
+        public const float LiquidInGasPipeRatio = 0.02f;
+
+        public float CableLimit(string type, float fallback) => CableLimitW.TryGetValue(type, out var w) && w > 0 ? w : fallback;
     }
 
     public sealed class SolarPanelFact

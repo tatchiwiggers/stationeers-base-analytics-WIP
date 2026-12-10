@@ -222,6 +222,16 @@ namespace BaseAnalytics.Core
                     Add(list, $"power.short.{p.Id}", Severity.Critical, "Power", $"{name}: not enough power ({p.DemandW:0} W needed, {p.SupplyW:0} W available)",
                         PowerHint(snap, p));
 
+                if (p.CableLimitW > 0 && p.LoadW >= p.CableLimitW * _s.CableWarnRatio)
+                    Add(list, $"power.cable.{p.Id}", p.LoadW >= p.CableLimitW * 0.95f ? Severity.Critical : Severity.Warning, "Power",
+                        $"{name}: cables near their limit ({PowerDiagnosis.Watts(p.LoadW)} of {PowerDiagnosis.Watts(p.CableLimitW)})",
+                        $"If the power flowing here goes above {PowerDiagnosis.Watts(p.CableLimitW)}, a piece of cable burns out. " +
+                        (p.NormalCables > 0 && p.HeavyCables + p.SuperHeavyCables > 0
+                            ? $"{p.NormalCables} normal cable piece(s) set the limit for the whole line: replace them with heavy cable."
+                            : p.NormalCables > 0 ? "Use heavy cable for this line, or split the load with a transformer."
+                            : "Split the load with a transformer.") +
+                        " Battery charging counts too.");
+
                 if (PowerDiagnosis.IsDeficit(p, snap))
                 {
                     var gen = PowerDiagnosis.Upstream(p, snap).generated;

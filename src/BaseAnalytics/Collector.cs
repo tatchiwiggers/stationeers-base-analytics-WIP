@@ -260,6 +260,23 @@ namespace BaseAnalytics
                     info.CapacityJ += b.PowerMaximum;
                 }
                 info.ChargingW = charging;
+                // PowerTick burns any cable whose MaxVoltage is below min(Potential, Required).
+                info.LoadW = Mathf.Min(net.PotentialLoad, net.RequiredLoad);
+                var cables = new List<Cable>(net.CableList);
+                var limit = float.MaxValue;
+                foreach (var cb in cables)
+                {
+                    if (cb == null) continue;
+                    if (cb.MaxVoltage < limit) limit = cb.MaxVoltage;
+                    switch (cb.CableType)
+                    {
+                        case Cable.Type.heavy: info.HeavyCables++; break;
+                        case Cable.Type.superHeavy: info.SuperHeavyCables++; break;
+                        default: info.NormalCables++; break;
+                    }
+                }
+                info.CableLimitW = limit == float.MaxValue ? 0f : limit;
+                info.Fuses = net.FuseList.Count;
                 info.DemandW = Mathf.Max(0f, net.RequiredLoad - charging);
                 info.ShortfallW = Mathf.Max(0f, info.DemandW - info.SupplyW);
                 var devices = new List<Device>(net.DeviceList);
@@ -273,7 +290,7 @@ namespace BaseAnalytics
                         var g = d.GetGeneratedPower(net);
                         if (g < 0) g = 0;
                         info.GeneratedW += g;
-                        if (d is SolarPanel) { info.SolarW += g; info.SolarPanels++; }
+                        if (d is SolarPanel sp) { info.SolarW += g; info.SolarPanels++; if (sp.WeatherDamageScale <= 0f) info.StormProofPanels++; }
                         if (d is global::Objects.WindTurbineGenerator) { info.WindW += g; info.WindTurbines++; }
                         info.Generators.Add(new PowerDeviceInfo { Id = d.ReferenceId, Name = SafeName(d), W = g, On = d.OnOff });
                         continue;

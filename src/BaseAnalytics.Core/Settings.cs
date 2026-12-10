@@ -46,5 +46,7 @@ namespace BaseAnalytics.Core
 
         // Weather.
         public bool StormAlerts = true;
+        /// <summary>Warn when a network carries this share of its weakest cable's limit.</summary>
+        public float CableWarnRatio = 0.8f;
     }
 }

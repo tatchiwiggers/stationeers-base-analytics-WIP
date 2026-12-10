@@ -139,7 +139,8 @@ Fire registry: `AtmosphericFire.AllAtmosphericFires`.
 `CableNetwork`
 - `static AllCableNetworks` (`ConcurrentDensePool`).
 - Load fields (W per tick): `PotentialLoad` (supply + stored), `RequiredLoad`, `CurrentLoad`, `ShortfallLoad`, `EstimatedRemainingLoad`.
-- Lists: `BatteryList`, `DeviceList`, `PowerDeviceList`.
+- Lists: `BatteryList`, `DeviceList`, `PowerDeviceList`, `CableList`, `FuseList`.
+- Burn-out (verified in `PowerTick`): each tick, `actual = min(Potential, Required)`; every fuse with `PowerBreak < actual` and every cable with `MaxVoltage < actual` may break. `Required` includes battery charging. `Cable.MaxVoltage` is per prefab (game text: normal 5 kW, heavy 100 kW); `Cable.CableType` is normal/heavy/superHeavy.
 
 `Battery : ElectricalInputOutput`
 - Station batteries are the same class with a different capacity.
@@ -150,6 +151,13 @@ Generators:
 - `SolarPanel.GenerationRate` (W), `MaxPowerGenerated` = 500, `GenerationEfficiency`.
 - For any device: `device.GetGeneratedPower(device.PowerCableNetwork)` and `GetUsedPower(...)`.
 - Other generator classes: `SolidFuelGenerator`, `GasFuelGenerator`, `TurbineGenerator`, `RadioscopicThermalGenerator`, `WindTurbineGenerator`.
+
+### Pipe limits (verified in `Pipe`, `AtmosphericsNetwork`, `Chemistry.Limits`)
+
+- Max pressure is a *difference* to the surrounding atmosphere: gas pipes 60 795 kPa, liquid pipes 6 079.5 kPa, ducts 1 215.9 kPa. Insulated and regular pipes share the same limits.
+- `Stressed` above 80 % (`Thing.StressedRatio`); above 100 % the weakest member takes damage, then bursts.
+- Gas pipes are damaged when liquid fills > 2 % of the volume (`PipeBurst.Liquid`); frozen gas also damages (`PipeBurst.Solid`).
+- Heat exchange: `Pipe.ConvectionFactor = ThermodynamicsScale * 0.1`, `RadiationFactor = ThermodynamicsScale * 0.005`; insulation is a lower per-prefab `ThermodynamicsScale` (read at runtime).
 
 ### Devices
 
@@ -255,7 +263,9 @@ Suit:
 5. **In-game panel**: an F8 toggle (configurable) showing an overview plus alerts, and corner toasts; built with OnGUI.
 6. **Web dashboard**:
    - Served by `HttpListener` on `http://localhost:8780/`, **localhost only**.
-   - Routes: `/api/snapshot`, `/api/alerts`; the page is embedded HTML/JS that polls every 2 s.
+   - Routes: `/api/state`, `/api/history`, `/api/guides`, `/api/topics`, `/api/search?q=`, `/api/diagnostics`, `/api/facts`; the page is embedded HTML/JS that polls every 2 s.
+   - Tabs: Overview, Power, Life support, Diagnostics (checklist on demand), How-to (search, explainers, build guides).
+   - Help content (guides, topics, search) uses the player's own game data at runtime: names and descriptions from the `Things` section of `Language\english.xml`, recipes from `Data\*.xml`, kit mapping and limits from prefabs in-world. No game data is copied into the repo.
 7. **Tests**: rules and forecasts live in a Unity-free core library, tested with xUnit on fake snapshots.
 
 ## Testing

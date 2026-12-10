@@ -34,7 +34,7 @@ namespace BaseAnalytics
                 try
                 {
                     var c = Catalog.Load(path);
-                    lock (_lock) { _catalog = c; _guidesJson = null; }
+                    lock (_lock) { _catalog = c; _guidesJson = null; _topicsJson = null; }
                     _filesLoaded = true;
                     Debug.Log($"[BaseAnalytics] catalog: {c.Count} items from game data");
                 }
@@ -73,6 +73,13 @@ namespace BaseAnalytics
                             facts.SolarPanels.Add(new SolarPanelFact { Prefab = sp.PrefabName, WeatherDamageScale = sp.WeatherDamageScale });
                             panelMasks.Add(sp.CollisionMask.value);
                         }
+                        if (t is Cable cable && !(t.PrefabName ?? "").Contains("Burnt"))
+                        {
+                            var type = cable.CableType.ToString();
+                            if (!facts.CableLimitW.ContainsKey(type)) facts.CableLimitW[type] = cable.MaxVoltage;
+                        }
+                        if (t.PrefabName == "StructurePipeStraight") facts.PipeHeatScale = t.ThermodynamicsScale;
+                        if (t.PrefabName == "StructureInsulatedPipeStraight") facts.InsulatedPipeHeatScale = t.ThermodynamicsScale;
                     }
                     catch (Exception e) { if (facts.Errors.Count < 10) facts.Errors.Add($"{t.PrefabName}: {e.Message}"); }
                 }
@@ -111,9 +118,11 @@ namespace BaseAnalytics
                 foreach (var (kit, builds) in kits) _catalog.AddKit(kit, builds);
                 _facts = facts;
                 _guidesJson = null;
+                _topicsJson = null;
             }
             Debug.Log($"[BaseAnalytics] facts: {kits.Count} kits, {facts.SolarPanels.Count} solar panels ({facts.StormProofPanels.Count()} storm-proof), " +
-                      $"{facts.Windows.Count} windows ({facts.SunWindows.Count()} let sunlight through)");
+                      $"{facts.Windows.Count} windows ({facts.SunWindows.Count()} let sunlight through), " +
+                      $"cable limits {string.Join("/", facts.CableLimitW.Select(kv => kv.Key + "=" + kv.Value))} W, pipe heat {facts.PipeHeatScale} vs insulated {facts.InsulatedPipeHeatScale}");
         }
 
         public static string GuidesJson()
@@ -122,6 +131,22 @@ namespace BaseAnalytics
             {
                 return _guidesJson ??= GuideJson.All(_catalog, _facts);
             }
+        }
+
+        static string _topicsJson;
+
+        public static string TopicsJson()
+        {
+            lock (_lock)
+            {
+                return _topicsJson ??= GuideJson.Topics(_catalog, _facts);
+            }
+        }
+
+        public static string SearchJson(string query)
+        {
+            if (query != null && query.Length > 80) query = query.Substring(0, 80);
+            lock (_lock) return GuideJson.Search(_catalog, _facts, query ?? "");
         }
 
         public static string FactsJson()

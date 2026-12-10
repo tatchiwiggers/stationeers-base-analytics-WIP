@@ -88,13 +88,41 @@
   .net li { display: flex; justify-content: space-between; gap: 8px; padding: 1px 0; }
   .net .sub { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-top: 4px; }
   .net .link { font-size: 11px; color: var(--accent); }
+  .tabs { display: flex; gap: 4px; }
+  .tabs button { background: none; border: 0; color: var(--muted); font: inherit; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+  .tabs button:hover { color: var(--text); background: var(--panel2); }
+  body[data-tab="overview"] .tabs [data-go="overview"], body[data-tab="power"] .tabs [data-go="power"], body[data-tab="life"] .tabs [data-go="life"],
+  body[data-tab="diag"] .tabs [data-go="diag"], body[data-tab="howto"] .tabs [data-go="howto"] { color: var(--text); background: var(--panel2); box-shadow: inset 0 -2px 0 var(--accent); }
+  body[data-tab="overview"] section[data-tab]:not([data-tab="overview"]), body[data-tab="power"] section[data-tab]:not([data-tab="power"]),
+  body[data-tab="life"] section[data-tab]:not([data-tab="life"]), body[data-tab="diag"] section[data-tab]:not([data-tab="diag"]),
+  body[data-tab="howto"] section[data-tab]:not([data-tab="howto"]), body[data-tab="howto"] #offline { display: none !important; }
+  .runBtn { background: #16304d; color: var(--text); border: 1px solid #24476d; border-radius: 8px; padding: 8px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+  .runBtn:hover { background: #1d3d62; } .runBtn:disabled { opacity: .6; cursor: wait; }
+  .diagHead { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+  .diagGroup h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 16px 0 6px; }
+  .check { display: grid; grid-template-columns: 26px 1fr auto; gap: 2px 10px; align-items: start; padding: 8px 10px; border-radius: 8px; background: var(--panel2); margin-bottom: 6px; }
+  .check .ic { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12px; grid-row: span 2; }
+  .check.pass .ic { background: #173d27; color: var(--good); } .check.info .ic { background: #16304d; color: var(--info); }
+  .check.warn .ic { background: #4a3a12; color: var(--warn); } .check.fail .ic { background: #5a1d1d; color: var(--bad); }
+  .check .t { font-weight: 600; } .check .d { color: var(--muted); font-size: 12.5px; grid-column: 2; }
+  .check .guideBtn { grid-column: 3; grid-row: 1 / span 2; align-self: center; margin: 0; }
+  .search { display: flex; gap: 8px; }
+  .search input { flex: 1; background: var(--panel2); border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 9px 12px; font: inherit; font-size: 15px; }
+  .small { font-size: 12px; }
+  .result { background: var(--panel2); border-radius: 8px; padding: 12px 14px; margin-top: 10px; }
+  .result .n { font-size: 16px; font-weight: 600; } .result .desc { color: var(--muted); margin: 4px 0 8px; }
+  .result .row { margin-top: 4px; font-size: 13px; } .result .row b { color: var(--muted); font-weight: 600; margin-right: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   #offline { display: none; grid-column: span 12; text-align: center; padding: 60px 20px; color: var(--muted); }
   #offline h2 { color: var(--text); text-transform: none; font-size: 20px; letter-spacing: 0; }
 </style>
 </head>
-<body>
+<body data-tab="overview">
 <header>
   <h1>Base Analytics</h1>
+  <nav class="tabs" id="tabs">
+    <button data-go="overview">Overview</button><button data-go="power">Power</button><button data-go="life">Life support</button><button data-go="diag">Diagnostics</button><button data-go="howto">How-to</button>
+  </nav>
   <div class="world" id="world">-</div>
   <div class="spacer"></div>
   <div class="status" id="status">connecting…</div>
@@ -105,7 +133,7 @@
     <p id="offlineMsg">Load a save in Stationeers and this page fills in by itself.</p>
   </div>
 
-  <section class="card span4 live">
+  <section class="card span4 live" data-tab="overview">
     <h2>Base health</h2>
     <div class="score">
       <canvas class="ring" id="ring" width="220" height="220"></canvas>
@@ -113,72 +141,100 @@
     </div>
   </section>
 
-  <section class="card span8 live">
+  <section class="card span8 live" data-tab="overview">
     <h2>Alerts <span class="pill" id="alertCount">0</span></h2>
     <div class="alerts" id="alerts"></div>
   </section>
 
-  <section class="card span6 live next fix">
+  <section class="card span6 live next fix" data-tab="overview">
     <h2>🛠 Fix now</h2>
     <ol class="steps" id="fixNow"></ol>
   </section>
 
-  <section class="card span6 live next build">
+  <section class="card span6 live next build" data-tab="overview">
     <h2>🏗 Build next</h2>
     <ol class="steps" id="buildNext"></ol>
   </section>
 
-  <section class="card span6 live">
+  <section class="card span12 live" data-tab="power">
     <h2>Power (whole base)</h2>
     <canvas class="chart" id="chartPower"></canvas>
     <div class="legend"><span><i style="background:#ff9a4d"></i>demand</span><span><i style="background:#5ee38b"></i>generated</span><span><i style="background:#c792ea"></i>battery % (right)</span></div>
   </section>
 
-  <section class="card span6 live">
+  <section class="card span12 live" data-tab="life">
     <h2>Breathable rooms (average)</h2>
     <canvas class="chart" id="chartAir"></canvas>
     <div class="legend"><span><i style="background:#7fb8ff"></i>O2 kPa</span><span><i style="background:#ffc04d"></i>temp °C</span><span><i style="background:#8b97a8"></i>pressure kPa ÷ 10</span><span><i style="background:#5ee38b"></i>health score</span></div>
   </section>
 
-  <section class="card span4 live">
+  <section class="card span4 live" data-tab="overview">
     <h2>You</h2>
     <div class="vitals" id="vitals"></div>
   </section>
 
-  <section class="card span4 live">
+  <section class="card span4 live" data-tab="overview">
     <h2>World</h2>
     <div class="kv" id="worldkv"></div>
   </section>
 
-  <section class="card span4 live">
+  <section class="card span4 live" data-tab="overview">
     <h2>Event log</h2>
     <div class="log" id="log"></div>
   </section>
 
-  <section class="card span12 live">
+  <section class="card span12 live" data-tab="power">
     <h2>Power diagnosis</h2>
     <div id="powerVerdict" class="verdict"></div>
     <div id="powerNets" class="nets"></div>
   </section>
 
-  <section class="card span7 live">
+  <section class="card span7 live" data-tab="life">
     <h2>Rooms</h2>
     <div class="scroll"><table id="roomTable"></table></div>
   </section>
 
-  <section class="card span5 live">
+  <section class="card span5 live" data-tab="life">
     <h2>Pipe networks</h2>
     <div class="scroll"><table id="pipeTable"></table></div>
   </section>
 
-  <section class="card span6 live">
+  <section class="card span6 live" data-tab="life">
     <h2>Plants</h2>
     <div class="scroll"><table id="plantTable"></table></div>
   </section>
 
-  <section class="card span6 live">
+  <section class="card span6 live" data-tab="life">
     <h2>Devices needing attention</h2>
     <div class="scroll"><table id="deviceTable"></table></div>
+  </section>
+
+  <section class="card span12 live" data-tab="diag">
+    <div class="diagHead">
+      <button class="runBtn" id="runDiag">▶ Run diagnostics</button>
+      <div id="diagSummary" class="muted">Checks power, cables, air, pipes, devices and food, and lists what passed as well as what didn't.</div>
+    </div>
+    <div id="diagList"></div>
+  </section>
+
+  <section class="card span12" data-tab="howto">
+    <h2>How do I build…?</h2>
+    <form id="searchForm" class="search">
+      <input id="searchBox" type="search" placeholder="e.g. advanced furnace, insulated pipe, invar, pressure regulator" autocomplete="off">
+      <button class="runBtn" type="submit">Search</button>
+    </form>
+    <p class="muted small">Answers come from your own game's Stationpedia data: names, kits, machines and recipes. Nothing more than you could look up in-game, just faster.</p>
+    <div id="searchResults"></div>
+  </section>
+
+  <section class="card span6" data-tab="howto">
+    <h2>What's the difference?</h2>
+    <div id="topicList" class="chips"></div>
+  </section>
+
+  <section class="card span6" data-tab="howto">
+    <h2>Build guides</h2>
+    <div id="guideList" class="chips"></div>
   </section>
 </main>
 <dialog id="guide"><button class="close" onclick="this.closest('dialog').close()" aria-label="Close">×</button><div id="guideBody"></div></dialog>
@@ -321,17 +377,19 @@ function renderSteps(el, items, emptyText, isFix) {
   if (!items || !items.length) { el.innerHTML = `<li class="none"><span class="t">${esc(emptyText)}</span></li>`; return; }
   el.innerHTML = items.map(x => {
     const cls = isFix ? (x.priority >= 80 ? "p-high" : x.priority >= 50 ? "p-mid" : "p-low") : "";
-    const btn = x.guideId ? `<button class="guideBtn" data-guide="${esc(x.guideId)}">How to build ▸</button>` : "";
+    const btn = helpButton(x.guideId);
     return `<li class="${cls}"><span class="t">${esc(x.title)}<span class="c">${esc(x.category)}</span></span><span class="w">${esc(x.why)}</span>${btn}</li>`;
   }).join("");
 }
 
 // --- build guides -------------------------------------------------------
+const helpButton = id => !id ? "" : `<button class="guideBtn" data-guide="${esc(id)}">${id.startsWith("topic:") ? "Explain ▸" : "How to build ▸"}</button>`;
 document.addEventListener("click", e => { const b = e.target.closest("[data-guide]"); if (b) openGuide(b.dataset.guide); });
 async function openGuide(id) {
   const body = $("guideBody");
-  body.innerHTML = `<p class="goal">Loading guide...</p>`;
+  body.innerHTML = `<p class="goal">Loading...</p>`;
   if (!$("guide").open) $("guide").showModal();
+  if (id.startsWith("topic:")) return openTopic(id.slice(6));
   let data;
   try { data = await getJson("/api/guides"); } catch { body.innerHTML = `<p class="goal">Could not load the guide. Is the game running?</p>`; return; }
   const g = data.guides.find(x => x.id === id);
@@ -420,7 +478,94 @@ function lineChart(canvas, t, series, opts = {}) {
   });
 }
 
+// --- explainers ---------------------------------------------------------
+async function openTopic(id) {
+  const body = $("guideBody");
+  let data;
+  try { data = await getJson("/api/topics"); } catch { body.innerHTML = `<p class="goal">Could not load this. Is the game running?</p>`; return; }
+  const t = data.topics.find(x => x.id === id);
+  if (!t) { body.innerHTML = `<p class="goal">Nothing here yet.</p>`; return; }
+  const secs = t.sections.map(s => `<h4>${esc(s.heading)}</h4><table><tr><th>Part</th><th>Use it for</th><th>How to get it</th></tr>` +
+    s.rows.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.use)}${r.game ? `<div class="make">In-game: ${esc(r.game)}</div>` : ""}</td><td class="make">${esc(r.make || "Shown once a world is loaded.")}</td></tr>`).join("") + "</table>").join("");
+  const tips = t.tips.length ? `<h4>Good to know</h4><ul class="tips">${t.tips.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : "";
+  body.innerHTML = `<h3>${esc(t.title)}</h3><p class="goal">${esc(t.intro)}</p>${secs}${tips}`;
+}
+
+// --- tabs ---------------------------------------------------------------
+const TABS = ["overview", "power", "life", "diag", "howto"];
+let diagRan = false, howtoLoaded = false;
+function showTab(tab) {
+  if (!TABS.includes(tab)) tab = "overview";
+  document.body.dataset.tab = tab;
+  if (location.hash !== "#" + tab) history.replaceState(null, "", "#" + tab);
+  if ((tab === "power" || tab === "life") && lastHistory) requestAnimationFrame(() => renderHistory(lastHistory));
+  if (tab === "diag" && !diagRan) runDiagnostics();
+  if (tab === "howto" && !howtoLoaded) loadHowto();
+}
+$("tabs").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) showTab(b.dataset.go); });
+window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
+
+// --- diagnostics --------------------------------------------------------
+const ICON = { pass: "✓", info: "i", warn: "!", fail: "✗" };
+async function runDiagnostics() {
+  const btn = $("runDiag");
+  btn.disabled = true; btn.textContent = "Running…";
+  try {
+    const d = await getJson("/api/diagnostics");
+    diagRan = true;
+    if (!d.inWorld) { $("diagSummary").textContent = "Load a world first."; $("diagList").innerHTML = ""; return; }
+    const parts = [`${d.pass} passed`];
+    if (d.warn) parts.push(`<span class="warn">${d.warn} to keep an eye on</span>`);
+    if (d.fail) parts.push(`<span class="bad">${d.fail} problem${d.fail > 1 ? "s" : ""}</span>`);
+    $("diagSummary").innerHTML = parts.join(" · ") + ` <span class="muted">· day ${d.day}, ${new Date().toLocaleTimeString()}</span>`;
+    const groups = [...new Set(d.checks.map(c => c.group))];
+    $("diagList").innerHTML = groups.map(g => `<div class="diagGroup"><h3>${esc(g)}</h3>` +
+      d.checks.filter(c => c.group === g).map(c =>
+        `<div class="check ${c.status}"><span class="ic">${ICON[c.status]}</span><span class="t">${esc(c.title)}</span>${helpButton(c.help)}<span class="d">${esc(c.detail)}</span></div>`).join("") + "</div>").join("");
+  } catch {
+    $("diagSummary").textContent = "Can't reach the game. Is Stationeers running?";
+  } finally {
+    btn.disabled = false; btn.textContent = "▶ Run diagnostics";
+  }
+}
+$("runDiag").addEventListener("click", runDiagnostics);
+
+// --- how-to -------------------------------------------------------------
+async function loadHowto() {
+  try {
+    const [t, g] = await Promise.all([getJson("/api/topics"), getJson("/api/guides")]);
+    $("topicList").innerHTML = t.topics.map(x => `<button class="guideBtn" data-guide="topic:${esc(x.id)}">${esc(x.title)}</button>`).join("");
+    $("guideList").innerHTML = g.guides.map(x => `<button class="guideBtn" data-guide="${esc(x.id)}">${esc(x.title)}</button>`).join("");
+    howtoLoaded = true;
+  } catch {
+    $("topicList").innerHTML = $("guideList").innerHTML = `<span class="muted">Can't reach the game. Is Stationeers running?</span>`;
+  }
+}
+$("searchForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const q = $("searchBox").value.trim();
+  const out = $("searchResults");
+  if (q.length < 2) { out.innerHTML = ""; return; }
+  out.innerHTML = `<p class="muted">Searching…</p>`;
+  let d;
+  try { d = await getJson("/api/search?q=" + encodeURIComponent(q)); } catch { out.innerHTML = `<p class="muted">Can't reach the game. Is Stationeers running?</p>`; return; }
+  if (!d.catalogItems) { out.innerHTML = `<p class="muted">The game data is still loading. Try again in a few seconds.</p>`; return; }
+  const topics = d.topics.length ? `<div class="row chips" style="margin-top:10px"><span class="muted">Related:</span>${d.topics.map(id => helpButton("topic:" + id)).join("")}</div>` : "";
+  if (!d.results.length) { out.innerHTML = `<p class="muted">Nothing called "${esc(q)}". Try fewer or different words.</p>` + topics; return; }
+  out.innerHTML = topics + d.results.map(r => `<div class="result">
+      <div class="n">${esc(r.name)} <span class="pill">${esc(r.kind)}</span></div>
+      ${r.description ? `<div class="desc">${esc(r.description)}</div>` : ""}
+      ${r.make ? `<div class="row"><b>How to get it</b>${esc(r.make)}</div>` : `<div class="row muted">No recipe in the game data: it's found, mined, bought or built another way.</div>`}
+      ${r.builds.length ? `<div class="row"><b>Builds</b>${esc(r.builds.join(", "))}</div>` : ""}
+      ${r.variants.length ? `<div class="row"><b>Also comes as</b>${esc(r.variants.join(", "))}</div>` : ""}
+      ${r.makesCount ? `<div class="row"><b>Can make (${r.makesCount})</b>${esc(r.makes.join(", "))}${r.makesCount > r.makes.length ? ", …" : ""}</div>` : ""}
+    </div>`).join("");
+});
+
+let lastHistory = null;
 function renderHistory(h) {
+  lastHistory = h;
+  if (document.body.dataset.tab !== "power" && document.body.dataset.tab !== "life") return;
   const pts = h.points, col = name => pts.map(p => p[h.columns.indexOf(name)]);
   const t = col("t");
   lineChart($("chartPower"), t, [
@@ -461,6 +606,7 @@ async function tick() {
 }
 window.addEventListener("resize", () => { historyEvery = 0; });
 setLive(false, "Connecting to the game…");
+showTab(location.hash.slice(1));
 tick();
 </script>
 </body>

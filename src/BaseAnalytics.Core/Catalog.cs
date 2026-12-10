@@ -87,11 +87,27 @@ namespace BaseAnalytics.Core
         public static string Plain(string s) =>
             string.IsNullOrEmpty(s) ? "" : Markup.Replace(s, m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value).Trim();
 
+        /// <summary>The game's description of a prefab with links turned into readable names.</summary>
+        public string Describe(string prefab)
+        {
+            if (!_items.TryGetValue(prefab, out var f) || string.IsNullOrEmpty(f.Description)) return "";
+            var text = Markup.Replace(f.Description, m =>
+            {
+                if (m.Groups[1].Success) return m.Groups[1].Value;
+                var v = m.Groups[2].Value;
+                return m.Value.StartsWith("{THING:", StringComparison.Ordinal) ? NameOf(v) : v;
+            });
+            return Regex.Replace(text, @"<[^>]+>", "").Trim();
+        }
+
         void LoadNames(string path)
         {
             var doc = new XmlDocument();
             doc.Load(path);
-            foreach (XmlNode n in doc.SelectNodes("//*[Key]"))
+            // Only the "Things" section holds items; other sections are UI text, tutorials and tips.
+            var things = doc.DocumentElement?["Things"];
+            if (things == null) return;
+            foreach (XmlNode n in things.SelectNodes(".//*[Key]"))
             {
                 var key = n["Key"]?.InnerText;
                 if (string.IsNullOrEmpty(key)) continue;
@@ -99,7 +115,7 @@ namespace BaseAnalytics.Core
                 var name = n["Value"]?.InnerText;
                 if (!string.IsNullOrEmpty(name)) f.Name = name;
                 var desc = n["Description"]?.InnerText;
-                if (!string.IsNullOrEmpty(desc)) f.Description = Plain(desc);
+                if (!string.IsNullOrEmpty(desc)) f.Description = desc;
             }
         }
 
