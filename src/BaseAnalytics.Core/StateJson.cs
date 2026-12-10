@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace BaseAnalytics.Core
 {
     /// <summary>JSON for the web dashboard: /api/state and /api/history.</summary>
@@ -62,16 +64,25 @@ namespace BaseAnalytics.Core
             }
             w.EndArray();
 
+            var overall = PowerDiagnosis.Overall(s);
+            w.Name("powerVerdict").BeginObject().Prop("status", PowerDiagnosis.StatusName(overall.Status)).Prop("text", overall.Text).EndObject();
+
             w.Name("power").BeginArray();
             foreach (var p in s.Power)
             {
                 var minutes = p.BatteryRateW < -1f ? p.StoredJ / -p.BatteryRateW / 60f : float.NaN;
+                var verdict = PowerDiagnosis.Diagnose(p, s);
                 w.BeginObject().Prop("id", p.Id).Prop("supply", p.SupplyW, 0).Prop("demand", p.DemandW, 0)
-                    .Prop("used", p.UsedW, 0).Prop("shortfall", p.ShortfallW, 0).Prop("generated", p.GeneratedW, 0)
+                    .Prop("used", p.UsedW, 0).Prop("shortfall", p.ShortfallW, 0).Prop("charging", p.ChargingW, 0).Prop("generated", p.GeneratedW, 0)
                     .Prop("solar", p.SolarW, 0).Prop("batteries", p.Batteries).Prop("stored", p.StoredJ, 0)
                     .Prop("capacity", p.CapacityJ, 0).Prop("rate", p.BatteryRateW, 0).Prop("devices", p.Devices)
                     .Prop("minutesLeft", minutes, 1)
-                    .EndObject();
+                    .Prop("status", PowerDiagnosis.StatusName(verdict.Status)).Prop("verdict", verdict.Text);
+                PowerDevices(w, "generators", p.Generators);
+                PowerDevices(w, "consumers", p.Consumers);
+                Ids(w, "feeds", p.Feeds);
+                Ids(w, "fedBy", p.FedBy);
+                w.EndObject();
             }
             w.EndArray();
 
@@ -142,6 +153,25 @@ namespace BaseAnalytics.Core
                 .Prop("title", a.Title).Prop("hint", a.Hint).Prop("raisedAt", a.RaisedAt, 1);
             if (a.HasPos) Pos(w, a.Pos);
             w.EndObject();
+        }
+
+        static void PowerDevices(JsonWriter w, string name, List<PowerDeviceInfo> list)
+        {
+            w.Name(name).BeginArray();
+            foreach (var d in list)
+            {
+                w.BeginObject().Prop("id", d.Id).Prop("name", d.Name).Prop("w", d.W, 0).Prop("on", d.On);
+                if (d.LinkedNetwork != 0) w.Prop("to", d.LinkedNetwork);
+                w.EndObject();
+            }
+            w.EndArray();
+        }
+
+        static void Ids(JsonWriter w, string name, List<long> ids)
+        {
+            w.Name(name).BeginArray();
+            foreach (var id in ids) w.Value(id);
+            w.EndArray();
         }
 
         static void Pos(JsonWriter w, Vec3 p)

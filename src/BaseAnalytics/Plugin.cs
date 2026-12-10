@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Assets.Scripts.Networks;
 using BaseAnalytics.Core;
 using BepInEx.Configuration;
@@ -10,7 +10,7 @@ namespace BaseAnalytics
     /// <summary>Mod entry point. StationeersLaunchPad calls OnLoaded once at the splash screen.</summary>
     public class Plugin : MonoBehaviour
     {
-        public const string Version = "1.0.0";
+        public const string Version = "1.0.1";
         public const string HarmonyId = "tatchiwiggers.baseanalytics";
 
         public static ConfigEntry<KeyboardShortcut> PanelKey;
@@ -74,8 +74,8 @@ namespace BaseAnalytics
             s.RoomPollutantHighKPa = F("Rooms", "PollutantHighKPa", s.RoomPollutantHighKPa, "Pollutant (X) partial pressure above this alerts.");
             s.RoomN2OHighKPa = F("Rooms", "N2OHighKPa", s.RoomN2OHighKPa, "Nitrous oxide partial pressure above this alerts.");
             s.RoomVolatilesHighKPa = F("Rooms", "VolatilesHighKPa", s.RoomVolatilesHighKPa, "Volatiles above this, with oxygen present, alert as a fire risk.");
-            s.RoomTempLowC = F("Rooms", "TempLowC", s.RoomTempLowC, "Breathable rooms colder than this (°C) alert.");
-            s.RoomTempHighC = F("Rooms", "TempHighC", s.RoomTempHighC, "Breathable rooms hotter than this (°C) alert.");
+            s.RoomTempLowC = F("Rooms", "TempLowC", s.RoomTempLowC, "Breathable rooms colder than this (Â°C) alert.");
+            s.RoomTempHighC = F("Rooms", "TempHighC", s.RoomTempHighC, "Breathable rooms hotter than this (Â°C) alert.");
             s.LeakDropKPa = F("Rooms", "LeakDropKPa", s.LeakDropKPa, "A pressure drop this large ...");
             s.LeakWindowSeconds = F("Rooms", "LeakWindowSeconds", s.LeakWindowSeconds, "... within this many seconds counts as a leak.");
 

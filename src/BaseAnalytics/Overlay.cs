@@ -136,10 +136,13 @@ namespace BaseAnalytics
             GUILayout.EndHorizontal();
 
             // Summary lines.
-            float supply = 0, demand = 0, stored = 0, cap = 0, rate = 0;
-            foreach (var p in s.Power) { supply += p.SupplyW; demand += p.DemandW; stored += p.StoredJ; cap += p.CapacityJ; rate += p.BatteryRateW; }
+            float used = 0, generated = 0, stored = 0, cap = 0, rate = 0;
+            foreach (var p in s.Power) { used += p.UsedW; generated += p.GeneratedW; stored += p.StoredJ; cap += p.CapacityJ; rate += p.BatteryRateW; }
             var batt = cap > 0 ? $" · batteries {stored / cap * 100:0}%{(rate < -1 ? $" (empty in {AlertEngine.FormatMinutes(stored / -rate / 60f)})" : rate > 1 ? " charging" : "")}" : "";
-            GUILayout.Label($"<b>Power</b>  {Watts(demand)} used of {Watts(supply)}{batt}", _text);
+            GUILayout.Label($"<b>Power</b>  {Watts(used)} used · {Watts(generated)} generated{batt}", _text);
+            var verdict = PowerDiagnosis.Overall(s);
+            var vColor = verdict.Status == PowerStatus.Shortage ? "#ff6b6b" : verdict.Status == PowerStatus.OnBatteries ? "#ffc04d" : "#5ee38b";
+            GUILayout.Label($"<color={vColor}>{verdict.Text}</color>", _hint);
 
             int habitats = 0; float o2 = 0, temp = 0;
             foreach (var r in s.Rooms) if (r.IsHabitat) { habitats++; o2 += r.O2KPa; temp += r.TempK - K; }

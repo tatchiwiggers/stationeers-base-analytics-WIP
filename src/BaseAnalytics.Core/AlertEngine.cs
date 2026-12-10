@@ -218,7 +218,7 @@ namespace BaseAnalytics.Core
             {
                 if (p.Devices == 0 && p.Batteries == 0) continue;
                 var name = $"Power network #{p.Id}";
-                if (p.ShortfallW > 1f || (p.DemandW > p.SupplyW + 1f && p.DemandW > 0))
+                if (p.DemandW > p.SupplyW + 1f)
                     Add(list, $"power.short.{p.Id}", Severity.Critical, "Power", $"{name}: not enough power ({p.DemandW:0} W needed, {p.SupplyW:0} W available)",
                         PowerHint(snap, p));
 

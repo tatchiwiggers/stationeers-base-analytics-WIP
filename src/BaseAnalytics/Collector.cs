@@ -220,6 +220,13 @@ namespace BaseAnalytics
             s.Pipes = list;
         }
 
+        const int MaxPowerDevices = 10;
+
+        static void AddOnce(List<long> list, long id)
+        {
+            if (!list.Contains(id)) list.Add(id);
+        }
+
         static bool IsGenerator(Device d) =>
             d is SolarPanel || d is global::Objects.WindTurbineGenerator || d is TurbineGenerator || d is StirlingEngine ||
             d is PowerGeneratorPipe || d is PowerGeneratorSlot || d is RadioscopicThermalGenerator;
@@ -235,28 +242,67 @@ namespace BaseAnalytics
                 {
                     Id = net.ReferenceId,
                     SupplyW = net.PotentialLoad,
-                    DemandW = net.RequiredLoad,
                     UsedW = net.CurrentLoad,
-                    ShortfallW = net.ShortfallLoad,
                 };
+                // A battery sits between two networks. On its input side the game counts
+                // "room left to charge" (PowerMaximum - PowerStored) as demand, so a battery that is
+                // merely charging looks like a huge shortage. Report charging separately and count
+                // each battery's charge only on the network it powers (its output side).
                 var batteries = new List<Battery>(net.BatteryList);
+                var charging = 0f;
                 foreach (var b in batteries)
                 {
                     if (b == null) continue;
+                    if (b.InputNetwork == net && b.OutputNetwork != net) charging += Mathf.Max(0f, b.GetUsedPower(net));
+                    if (b.OutputNetwork != net) continue;
                     info.Batteries++;
                     info.StoredJ += b.PowerStored;
                     info.CapacityJ += b.PowerMaximum;
                 }
+                info.ChargingW = charging;
+                info.DemandW = Mathf.Max(0f, net.RequiredLoad - charging);
+                info.ShortfallW = Mathf.Max(0f, info.DemandW - info.SupplyW);
                 var devices = new List<Device>(net.DeviceList);
                 info.Devices = devices.Count;
+                var consumers = new List<PowerDeviceInfo>();
                 foreach (var d in devices)
                 {
-                    if (d == null || !IsGenerator(d)) continue;
-                    var w = d.GetGeneratedPower(net);
-                    if (w <= 0) continue;
-                    info.GeneratedW += w;
-                    if (d is SolarPanel) info.SolarW += w;
+                    if (d == null) continue;
+                    if (IsGenerator(d))
+                    {
+                        var g = d.GetGeneratedPower(net);
+                        if (g < 0) g = 0;
+                        info.GeneratedW += g;
+                        if (d is SolarPanel) info.SolarW += g;
+                        info.Generators.Add(new PowerDeviceInfo { Id = d.ReferenceId, Name = SafeName(d), W = g, On = d.OnOff });
+                        continue;
+                    }
+                    if (d is ElectricalInputOutput io)
+                    {
+                        // Batteries, transformers, APCs: they link this network to another one.
+                        if (io.OutputNetwork == net && io.InputNetwork != null && io.InputNetwork != net)
+                        {
+                            AddOnce(info.FedBy, io.InputNetwork.ReferenceId);
+                            continue;
+                        }
+                        if (io.InputNetwork == net && io.OutputNetwork != null && io.OutputNetwork != net)
+                        {
+                            AddOnce(info.Feeds, io.OutputNetwork.ReferenceId);
+                            if (d is Battery) continue; // charging is reported separately
+                            var pass = d.GetUsedPower(net);
+                            if (pass > 0) consumers.Add(new PowerDeviceInfo { Id = d.ReferenceId, Name = SafeName(d), W = pass, On = d.OnOff, LinkedNetwork = io.OutputNetwork.ReferenceId });
+                            continue;
+                        }
+                        if (d is Battery) continue;
+                    }
+                    var used = d.GetUsedPower(net);
+                    if (used > 0) consumers.Add(new PowerDeviceInfo { Id = d.ReferenceId, Name = SafeName(d), W = used, On = d.OnOff });
                 }
+                info.Generators.Sort((a, b) => b.W.CompareTo(a.W));
+                if (info.Generators.Count > MaxPowerDevices) info.Generators.RemoveRange(MaxPowerDevices, info.Generators.Count - MaxPowerDevices);
+                consumers.Sort((a, b) => b.W.CompareTo(a.W));
+                if (consumers.Count > MaxPowerDevices) consumers.RemoveRange(MaxPowerDevices, consumers.Count - MaxPowerDevices);
+                info.Consumers = consumers;
                 if (info.Batteries > 0)
                 {
                     if (_lastBattery.TryGetValue(info.Id, out var last) && now > last.t)

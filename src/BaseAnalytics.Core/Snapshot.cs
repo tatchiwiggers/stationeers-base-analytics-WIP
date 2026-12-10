@@ -84,7 +84,10 @@ namespace BaseAnalytics.Core
         public long Id;
         /// <summary>Generated + stored power available this tick.</summary>
         public float SupplyW;
+        /// <summary>Power wanted by devices, not counting batteries charging.</summary>
         public float DemandW;
+        /// <summary>Power batteries on this network's input side would take to charge.</summary>
+        public float ChargingW;
         public float UsedW;
         public float ShortfallW;
         public float GeneratedW;
@@ -95,8 +98,26 @@ namespace BaseAnalytics.Core
         /// <summary>Battery charge rate (negative = draining), from the change since the last snapshot.</summary>
         public float BatteryRateW;
         public int Devices;
+        /// <summary>Generators on this network with their current output, biggest first.</summary>
+        public List<PowerDeviceInfo> Generators = new List<PowerDeviceInfo>();
+        /// <summary>Biggest power users on this network (not counting batteries charging).</summary>
+        public List<PowerDeviceInfo> Consumers = new List<PowerDeviceInfo>();
+        /// <summary>Networks this one feeds through batteries, transformers or APCs.</summary>
+        public List<long> Feeds = new List<long>();
+        /// <summary>Networks feeding this one.</summary>
+        public List<long> FedBy = new List<long>();
 
         public float StoredRatio => CapacityJ > 0 ? StoredJ / CapacityJ : 0f;
+    }
+
+    public sealed class PowerDeviceInfo
+    {
+        public long Id;
+        public string Name = "";
+        public float W;
+        public bool On;
+        /// <summary>Another network on the far side (transformer, battery, APC), 0 if none.</summary>
+        public long LinkedNetwork;
     }
 
     public sealed class DeviceInfo

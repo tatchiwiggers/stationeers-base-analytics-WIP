@@ -51,6 +51,20 @@
   .log { font-size: 12px; max-height: 260px; overflow: auto; }
   .log div { padding: 2px 0; border-bottom: 1px solid #1c2531; }
   .pill { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 8px; background: var(--panel2); color: var(--muted); }
+  .verdict { font-size: 16px; font-weight: 600; padding: 10px 12px; border-radius: 8px; background: var(--panel2); margin-bottom: 12px; border-left: 4px solid var(--good); }
+  .verdict.shortage { border-color: var(--bad); } .verdict.onbatteries { border-color: var(--warn); }
+  .nets { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+  .net { background: var(--panel2); border-radius: 8px; padding: 10px 12px; border-top: 3px solid var(--good); }
+  .net.shortage { border-color: var(--bad); } .net.onbatteries { border-color: var(--warn); } .net.idle { border-color: var(--line); }
+  .net .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .net .v { color: var(--muted); font-size: 12px; margin: 4px 0 8px; }
+  .net .nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; font-size: 12px; margin-bottom: 8px; }
+  .net .nums b { display: block; font-size: 14px; color: var(--text); }
+  .net .nums span { color: var(--muted); }
+  .net ul { list-style: none; margin: 2px 0 6px; padding: 0; font-size: 12px; }
+  .net li { display: flex; justify-content: space-between; gap: 8px; padding: 1px 0; }
+  .net .sub { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-top: 4px; }
+  .net .link { font-size: 11px; color: var(--accent); }
   #offline { display: none; grid-column: span 12; text-align: center; padding: 60px 20px; color: var(--muted); }
   #offline h2 { color: var(--text); text-transform: none; font-size: 20px; letter-spacing: 0; }
 </style>
@@ -84,7 +98,7 @@
   <section class="card span6 live">
     <h2>Power (whole base)</h2>
     <canvas class="chart" id="chartPower"></canvas>
-    <div class="legend"><span><i style="background:#4fc3f7"></i>available</span><span><i style="background:#ff9a4d"></i>demand</span><span><i style="background:#5ee38b"></i>generated</span><span><i style="background:#c792ea"></i>battery % (right)</span></div>
+    <div class="legend"><span><i style="background:#ff9a4d"></i>demand</span><span><i style="background:#5ee38b"></i>generated</span><span><i style="background:#c792ea"></i>battery % (right)</span></div>
   </section>
 
   <section class="card span6 live">
@@ -109,8 +123,9 @@
   </section>
 
   <section class="card span12 live">
-    <h2>Power networks</h2>
-    <div class="scroll"><table id="powerTable"></table></div>
+    <h2>Power diagnosis</h2>
+    <div id="powerVerdict" class="verdict"></div>
+    <div id="powerNets" class="nets"></div>
   </section>
 
   <section class="card span7 live">
@@ -204,7 +219,6 @@ function render(s) {
   else {
     const f = pct(p.food, .2), wa = pct(p.water, .2), h = pct(p.health, .5);
     $("vitals").innerHTML = vital("Food", f[0], f[1]) + vital("Water", wa[0], wa[1]) + vital("Health", h[0], h[1]) +
-      vital("Oxygen", Math.round(p.oxygen * 100) + "%") +
       (p.hasSuit ? vital("Suit air", p.suitAir >= 0 ? fmt(p.suitAir) + " kPa" : "none", p.suitAir >= 0 && p.suitAir < 500 ? "warn" : "") +
         vital("Suit battery", p.suitBattery >= 0 ? Math.round(p.suitBattery * 100) + "%" : "none", p.suitBattery >= 0 && p.suitBattery < .2 ? "warn" : "") : "") +
       vital("Air around you", `${fmt(p.airPressure)} kPa`) + vital("Air temp", `${fmt(p.airTempC)} °C`);
@@ -223,18 +237,7 @@ function render(s) {
     `<div><span class="muted">${ago(w.simTime, e.t)}</span> <span class="${e.kind === "raised" ? sevClass(e.severity) : "good"}">${e.kind === "raised" ? "▲" : "✓"}</span> ${esc(e.title)}</div>`).join("")
     : `<div class="muted">Nothing yet.</div>`;
 
-  table($("powerTable"), [
-    { h: "Network", v: r => "#" + r.id },
-    { h: "Available", num: 1, v: r => watts(r.supply) },
-    { h: "Demand", num: 1, v: r => watts(r.demand), cls: r => r.demand > r.supply + 1 ? "bad" : "" },
-    { h: "Generated", num: 1, v: r => watts(r.generated) },
-    { h: "Solar", num: 1, v: r => watts(r.solar) },
-    { h: "Batteries", num: 1, v: r => r.batteries ? `${r.batteries} · ${Math.round(r.stored / r.capacity * 100)}%` : "-" },
-    { h: "Stored", num: 1, v: r => r.batteries ? `${joules(r.stored)} / ${joules(r.capacity)}` : "-" },
-    { h: "Rate", num: 1, v: r => r.batteries ? (r.rate > 0 ? "+" : "") + watts(r.rate) : "-", cls: r => r.rate < -1 ? "warn" : r.rate > 1 ? "good" : "" },
-    { h: "Empty in", num: 1, v: r => r.minutesLeft != null ? mins(r.minutesLeft) : "-", cls: r => r.minutesLeft != null && r.minutesLeft < 10 ? "bad" : "" },
-    { h: "Devices", num: 1, v: r => r.devices },
-  ], s.power.filter(r => r.devices || r.batteries).sort((a, b) => b.demand - a.demand), "No power networks.");
+  renderPower(s);
 
   table($("roomTable"), [
     { h: "Room", v: r => "#" + r.id + (r.fire ? " 🔥" : "") },
@@ -275,6 +278,38 @@ function render(s) {
     { h: "Power", v: r => r.powered ? "yes" : "no" },
     { h: "Where", v: r => r.pos.map(n => Math.round(n)).join(", ") },
   ], s.devices, `All ${w.devices} devices are fine.`);
+}
+
+// --- power diagnosis ----------------------------------------------------
+const statusRank = { shortage: 4, "on batteries": 3, charging: 2, ok: 1, idle: 0 };
+function renderPower(s) {
+  const v = s.powerVerdict;
+  const vEl = $("powerVerdict");
+  vEl.className = "verdict " + v.status.replace(" ", "");
+  vEl.textContent = v.text;
+
+  const nets = s.power.filter(n => n.devices || n.batteries)
+    .sort((a, b) => (statusRank[b.status] - statusRank[a.status]) || (b.demand - a.demand));
+  if (!nets.length) { $("powerNets").innerHTML = `<div class="muted">No power networks.</div>`; return; }
+  const list = items => items.length
+    ? "<ul>" + items.map(d => `<li><span>${esc(d.name)}${d.on === false ? ' <span class="muted">(off)</span>' : ""}${d.to ? ` <span class="link">→ #${d.to}</span>` : ""}</span><span>${watts(d.w)}</span></li>`).join("") + "</ul>"
+    : `<ul><li class="muted">none</li></ul>`;
+  $("powerNets").innerHTML = nets.map(n => `
+    <div class="net ${n.status.replace(" ", "")}">
+      <div class="head"><b>Network #${n.id}</b><span class="pill">${esc(n.status)}</span></div>
+      <div class="v">${esc(n.verdict)}</div>
+      <div class="nums">
+        <div><span>Demand</span><b class="${n.demand > n.supply + 1 ? "bad" : ""}">${watts(n.demand)}</b></div>
+        <div><span>Generated</span><b>${watts(n.generated)}</b></div>
+        <div><span>Charging</span><b>${n.charging > 1 ? watts(n.charging) : "-"}</b></div>
+        <div><span>Batteries</span><b>${n.batteries ? Math.round(n.stored / n.capacity * 100) + "%" : "-"}</b></div>
+      </div>
+      ${n.batteries ? `<div class="muted" style="font-size:12px">${n.batteries} batter${n.batteries > 1 ? "ies" : "y"} · ${joules(n.stored)} of ${joules(n.capacity)} · ${n.rate > 1 ? "charging +" + watts(n.rate) : n.rate < -1 ? "draining " + watts(-n.rate) + " · empty in " + mins(n.minutesLeft) : "steady"}</div>` : ""}
+      <div class="sub">Generators</div>${list(n.generators)}
+      <div class="sub">Biggest users</div>${list(n.consumers)}
+      ${n.fedBy.length ? `<div class="link">Fed by network ${n.fedBy.map(x => "#" + x).join(", ")}</div>` : ""}
+      ${n.feeds.length ? `<div class="link">Feeds network ${n.feeds.map(x => "#" + x).join(", ")}</div>` : ""}
+    </div>`).join("");
 }
 
 // --- charts -------------------------------------------------------------
@@ -324,7 +359,6 @@ function renderHistory(h) {
   const pts = h.points, col = name => pts.map(p => p[h.columns.indexOf(name)]);
   const t = col("t");
   lineChart($("chartPower"), t, [
-    { data: col("supply"), color: "#4fc3f7" },
     { data: col("demand"), color: "#ff9a4d" },
     { data: col("generated"), color: "#5ee38b" },
     { data: col("battery").map(v => v != null && v >= 0 ? v * 100 : null), color: "#c792ea", right: true },
