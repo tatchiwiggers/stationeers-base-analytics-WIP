@@ -215,6 +215,18 @@ Suit:
 - `Human.Suit` (`ISuit`): `AirTank.Pressure`, `Battery.PowerRatio`, `InternalAtmosphere`, `LowFilter`, `EmptyFilter`.
 - `InternalsOn`.
 
+### Survival needs (v1.3, verified in game on Mars)
+
+- **Air around you:** use `WorldAtmosphere`. `BreathingAtmosphere` is the helmet's air when internals are on.
+- **Food:** `LifeNutrition` removes 50 / (TicksPer30Min × 2) × HungerRate per tick, so a full bar lasts 1 h at rate 1. ×1.1 if Mood < 0.25, ×0.5 asleep.
+- **Water:** `LifeDehydrate` removes 0.75 × 5 / T30 × (1 + max(0.1, °C/100)) × HydrationRate per tick. The temperature is the suit interior with the helmet closed, else the world. Storage 5 = one bar. Drinks: `HydrationBase.Quantity` is litres, 1 L = one bar.
+- **Food items:** `Food` NutritionValue × Quantity; `StackableFood` (global namespace) NutritionValue × int Quantity.
+- **Oxygen:** the lungs formula (0.0048 × 2 mol per tick) underestimates. The suit tank actually drains about 0.031–0.04 mol/s (it leaks more while moving), so the mod measures the tank's slope over 30 s+.
+- **Portable tanks:** `DynamicGasCanister` (not an Item), found via `OcclusionManager.AllThings`. The Mars start has a 790 L oxygen tank with 2,500 mol, plus a fuel tank (O2 + volatiles) that must not count. Small `GasCanister`s are left out on purpose.
+- **Sanitation:** `SanitationRatio`; the toilet is usable from 0.25, at 1 the player wets themself (`IsSoiled`). `DifficultySetting.Current.Sanitation` can switch it off.
+- **Hygiene / mood:** `CalculateHygieneChange()` and `CalculateMoodChange()` are public, per tick.
+- **The game pauses when unfocused**, so sim time stops while the user looks at the dashboard.
+
 ### Plants
 
 `Plant`

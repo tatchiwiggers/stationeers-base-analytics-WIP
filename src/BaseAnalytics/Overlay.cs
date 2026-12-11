@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Assets.Scripts;
 using Assets.Scripts.GridSystem;
@@ -169,6 +170,19 @@ namespace BaseAnalytics
             {
                 var suit = pl.HasSuit ? $" · suit air {(pl.SuitAirKPa >= 0 ? $"{pl.SuitAirKPa:0} kPa" : "none")} · suit battery {(pl.SuitBattery >= 0 ? $"{pl.SuitBattery * 100:0}%" : "none")}" : "";
                 GUILayout.Label($"<b>You</b>  food {pl.Food * 100:0}% · water {pl.Water * 100:0}% · health {pl.Health * 100:0}%{suit}", _text);
+                if (st.Needs.Count > 0)
+                {
+                    var parts = new List<string>();
+                    foreach (var n in st.Needs)
+                    {
+                        var v = n.Value;
+                        var cut = v.IndexOf(" (", StringComparison.Ordinal);
+                        if (cut > 0) v = v.Substring(0, cut);
+                        var col = n.Status == "bad" ? "#ff6b6b" : n.Status == "warn" ? "#ffc04d" : "#c8d2de";
+                        parts.Add($"{n.Label.ToLowerInvariant()} <color={col}>{v}</color>");
+                    }
+                    GUILayout.Label("<b>Needs</b>  " + string.Join(" · ", parts), _text);
+                }
             }
             if (s.Weather.Scheduled || s.Weather.Running)
                 GUILayout.Label($"<b>Weather</b>  {s.Weather.State}{(s.Weather.Running ? "" : $" in {AlertEngine.FormatMinutes(s.Weather.SecondsUntil / 60f)}")}", _text);

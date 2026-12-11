@@ -117,9 +117,31 @@ namespace BaseAnalytics.Core
             w.Name("player").BeginObject().Prop("present", pl.Present).Prop("dead", pl.Dead).Prop("unconscious", pl.Unconscious)
                 .Prop("food", pl.Food, 3).Prop("water", pl.Water, 3).Prop("oxygen", pl.Oxygen, 3).Prop("health", pl.Health, 3)
                 .Prop("hasSuit", pl.HasSuit).Prop("suitAir", pl.SuitAirKPa, 0).Prop("suitBattery", pl.SuitBattery, 3)
-                .Prop("helmetClosed", pl.HelmetClosed).Prop("airPressure", pl.AirPressureKPa, 1)
+                .Prop("helmetClosed", pl.HelmetClosed).Prop("airKnown", pl.AirKnown).Prop("airPressure", pl.AirPressureKPa, 1)
                 .Prop("airTempC", pl.AirTempK - K, 1).Prop("airO2", pl.AirO2KPa, 2)
                 .EndObject();
+
+            w.Name("needs").BeginArray();
+            foreach (var n in st.Needs)
+                w.BeginObject().Prop("key", n.Key).Prop("label", n.Label).Prop("status", n.Status).Prop("value", n.Value)
+                    .Prop("detail", n.Detail).Prop("seconds", n.Seconds ?? double.NaN, 0).EndObject();
+            w.EndArray();
+
+            var bd = s.Body; var sup = s.Supplies;
+            w.Name("body").BeginObject().Prop("known", bd.Known).Prop("waste", bd.Waste, 3).Prop("hygiene", bd.Hygiene, 3)
+                .Prop("mood", bd.Mood, 3).Prop("soiled", bd.Soiled).Prop("sanitationOn", bd.SanitationOn)
+                .Prop("suitO2Mol", bd.SuitO2Mol, 2).Prop("o2MolPerSec", bd.O2MolPerSec, 5).Prop("breathingFromTank", bd.BreathingFromTank)
+                .Prop("foodBarsPerSec", bd.FoodBarsPerSec, 7).Prop("waterBarsPerSec", bd.WaterBarsPerSec, 7).Prop("thirstTempC", bd.ThirstTempC, 1)
+                .Prop("hygienePerSec", bd.HygienePerSec, 7).Prop("moodPerSec", bd.MoodPerSec, 7).EndObject();
+            w.Name("supplies").BeginObject().Prop("scanned", sup.Scanned).Prop("radius", sup.RadiusM, 0)
+                .Prop("foodBars", sup.FoodBars, 2).Prop("foodItems", sup.FoodItems).Prop("waterBars", sup.WaterBars, 2)
+                .Prop("waterItems", sup.WaterItems).Prop("o2Mol", sup.O2Mol, 2)
+                .Prop("toilets", sup.Toilets).Prop("showers", sup.Showers)
+                .Prop("carriedFood", sup.CarriedFood).Prop("carriedWater", sup.CarriedWater)
+                .Prop("o2Tanks", sup.O2Tanks).Prop("tankWaterL", sup.TankWaterL, 1);
+            w.Name("foodKinds").BeginObject(); foreach (var kv in sup.FoodKinds) w.Prop(kv.Key, kv.Value); w.EndObject();
+            w.Name("waterKinds").BeginObject(); foreach (var kv in sup.WaterKinds) w.Prop(kv.Key, kv.Value); w.EndObject();
+            w.EndObject();
 
             w.Name("plants").BeginArray();
             foreach (var p in s.Plants)

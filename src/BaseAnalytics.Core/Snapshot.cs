@@ -31,6 +31,10 @@ namespace BaseAnalytics.Core
         public Dictionary<string, int> DeviceTypes = new Dictionary<string, int>();
         public List<FireInfo> Fires = new List<FireInfo>();
         public PlayerInfo Player = new PlayerInfo();
+        /// <summary>Hunger, thirst, breathing, toilet, hygiene and mood: levels and how fast they change.</summary>
+        public BodyInfo Body = new BodyInfo();
+        /// <summary>Food, water and oxygen carried or stored near the player.</summary>
+        public SupplyInfo Supplies = new SupplyInfo();
         public List<PlantInfo> Plants = new List<PlantInfo>();
         public WeatherInfo Weather = new WeatherInfo();
 
@@ -186,10 +190,72 @@ namespace BaseAnalytics.Core
         /// <summary>0..1, -1 when there is no battery.</summary>
         public float SuitBattery = -1;
         public bool HelmetClosed;
+        /// <summary>Air around the player (outside the helmet). False when the game has no atmosphere cell there.</summary>
+        public bool AirKnown;
         public float AirPressureKPa;
         public float AirTempK;
         public float AirO2KPa;
         public Vec3 Pos;
+    }
+
+    /// <summary>
+    /// The player's body, with rates taken from the game's own rules (Human.LifeNutrition, LifeDehydrate,
+    /// CalculateHygieneChange, CalculateMoodChange, Stomach). Rates are per second of game time;
+    /// "bar" = one full food or water bar (food 50 nutrition, water 5 hydration).
+    /// </summary>
+    public sealed class BodyInfo
+    {
+        public bool Known;
+        /// <summary>Full food bars used per second (positive).</summary>
+        public float FoodBarsPerSec;
+        /// <summary>Full water bars used per second (positive). Faster when it's hot.</summary>
+        public float WaterBarsPerSec;
+        /// <summary>Temperature the game uses for thirst (inside the suit when the helmet is closed), °C.</summary>
+        public float ThirstTempC = 20f;
+        /// <summary>Oxygen in the suit's air tank, mol (-1 = no tank).</summary>
+        public float SuitO2Mol = -1f;
+        /// <summary>Oxygen the lungs take per second at full breath, mol.</summary>
+        public float O2MolPerSec;
+        /// <summary>True when the player breathes from the suit tank (helmet closed).</summary>
+        public bool BreathingFromTank;
+
+        /// <summary>False when the world was started with sanitation turned off.</summary>
+        public bool SanitationOn;
+        /// <summary>Waste in the stomach, 0..1. The toilet works from 0.25; at 1 the player wets themself.</summary>
+        public float Waste;
+        public bool Soiled;
+        /// <summary>0..1.5 (a shower can push it above 1). Low below 0.25.</summary>
+        public float Hygiene = 1f;
+        public float HygienePerSec;
+        /// <summary>0..1. Below 0.25 the player gets hungry 10% faster.</summary>
+        public float Mood = 1f;
+        public float MoodPerSec;
+        public bool Sleeping;
+    }
+
+    public sealed class SupplyInfo
+    {
+        public bool Scanned;
+        /// <summary>Items counted if carried, or lying or stored within this many metres of the player.</summary>
+        public float RadiusM = 60f;
+        /// <summary>Food in full food bars (nutrition / 50).</summary>
+        public float FoodBars;
+        public int FoodItems;
+        /// <summary>Drinkable water in full water bars (1 litre = 1 bar).</summary>
+        public float WaterBars;
+        public int WaterItems;
+        /// <summary>Oxygen in the big portable gas tanks, mol (the suit tank is in BodyInfo; small canisters are not counted).</summary>
+        public float O2Mol;
+        /// <summary>Portable gas tanks holding oxygen.</summary>
+        public int O2Tanks;
+        /// <summary>Liquid water stored in canisters and portable tanks, litres. Not counted in the water days.</summary>
+        public float TankWaterL;
+        public int Toilets, Showers;
+        /// <summary>What was counted, by item name, e.g. "Cereal Bar" -> 12 (stacks count their quantity).</summary>
+        public Dictionary<string, int> FoodKinds = new Dictionary<string, int>();
+        public Dictionary<string, int> WaterKinds = new Dictionary<string, int>();
+        /// <summary>How many of the counted items are carried by the player (the rest are nearby).</summary>
+        public int CarriedFood, CarriedWater;
     }
 
     public sealed class PlantInfo

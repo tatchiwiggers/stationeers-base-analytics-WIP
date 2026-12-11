@@ -112,6 +112,8 @@ namespace BaseAnalytics
             Section(s, "power", () => ReadPower(s));
             Section(s, "devices", () => ReadDevices(s));
             Section(s, "player", () => ReadPlayer(s));
+            Section(s, "body", () => ReadBody(s));
+            Section(s, "supplies", () => ReadSupplies(s));
             Section(s, "plants", () => ReadPlants(s));
             Section(s, "weather", () => ReadWeather(s));
             return s;
@@ -402,13 +404,155 @@ namespace BaseAnalytics
                 if (suit.AirTank != null) p.SuitAirKPa = F(suit.AirTank.Pressure);
                 if (suit.Battery != null) p.SuitBattery = suit.Battery.PowerRatio;
             }
-            var air = h.BreathingAtmosphere;
+            // The air around the player, not BreathingAtmosphere: with the helmet closed that is the
+            // helmet's own air (Human.BreathingAtmosphere returns the helmet's InternalAtmosphere).
+            var air = h.WorldAtmosphere;
             if (air != null)
             {
+                p.AirKnown = true;
                 p.AirPressureKPa = F(air.PressureGassesAndLiquids);
                 p.AirTempK = air.Temperature.ToFloat();
                 p.AirO2KPa = F(air.PartialPressureO2);
             }
+        }
+
+        /// <summary>
+        /// Body needs, with the same formulas the game uses each life tick (one per game tick):
+        /// Human.LifeNutrition, Human.LifeDehydrate, Human.TakeBreath, CalculateHygieneChange, CalculateMoodChange.
+        /// </summary>
+        static void ReadBody(Snapshot s)
+        {
+            var h = Human.LocalHuman;
+            var b = s.Body;
+            if (h == null || !s.Player.Present) return;
+            var d = DifficultySetting.Current;
+            var tickSec = Math.Max(0.05f, GameManager.GameTickSpeedSeconds);
+            var ticksPer30Min = 1800f / tickSec;
+            var brain = h.OrganBrain != null && h.OrganBrain.IsOnline ? 1f : (float)d.OfflineMetabolism;
+            var sleep = h.IsSleeping ? 0.5f : 1f;
+            b.Sleeping = h.IsSleeping;
+
+            // Food: BaseNutritionStorage / (ticks per 30 min x 2) per tick = one full bar per hour at HungerRate 1.
+            var moodHunger = h.Mood < 0.25f ? 1.1f : 1f;
+            b.FoodBarsPerSec = 1f / (ticksPer30Min * 2f) * moodHunger * (float)d.HungerRate * brain * sleep / tickSec;
+
+            // Water: 0.75 x 5 / ticks per 30 min, x (1 + max(0.1, °C / 100)), per tick; a bar is 5 units.
+            var tempC = 20f;
+            var suitAir = h.Suit?.InternalAtmosphere;
+            if (s.Player.HelmetClosed && suitAir != null) tempC = suitAir.Temperature.ToFloat() - 273.15f;
+            else if (h.WorldAtmosphere != null) tempC = h.WorldAtmosphere.Temperature.ToFloat() - 273.15f;
+            b.ThirstTempC = tempC;
+            var heat = Mathf.Max(0.1f, tempC / 100f);
+            var waterUnitsPerTick = 0.75f * 5f / ticksPer30Min * (1f + heat) * (float)d.HydrationRate * brain * sleep;
+            b.WaterBarsPerSec = waterUnitsPerTick / 5f / tickSec;
+
+            // Air: the lungs take 0.0048 x BreathingRate mol per tick at a full breath.
+            b.O2MolPerSec = 0.0048f * (float)d.BreathingRate / tickSec;
+            b.BreathingFromTank = s.Player.HelmetClosed;
+            var tank = h.Suit?.AirTank;
+            b.SuitO2Mol = tank?.InternalAtmosphere != null ? tank.InternalAtmosphere.GasMixture.Oxygen.Quantity.ToFloat() : -1f;
+
+            b.SanitationOn = d.Sanitation;
+            b.Waste = h.SanitationRatio;
+            b.Soiled = h.IsSoiled;
+            b.Hygiene = h.Hygiene;
+            b.HygienePerSec = h.CalculateHygieneChange() / tickSec;
+            b.Mood = h.Mood;
+            b.MoodPerSec = h.CalculateMoodChange() / tickSec;
+            b.Known = true;
+        }
+
+        static SupplyInfo _supplies = new SupplyInfo();
+        static double _suppliesAt = double.NegativeInfinity;
+        public static float SuppliesRadius = 60f;
+
+        /// <summary>
+        /// Food, water and oxygen the player carries or has within SuppliesRadius. Scans every thing in the
+        /// world, so it runs about every 30 s of game time and reuses the last count in between.
+        /// </summary>
+        static void ReadSupplies(Snapshot s)
+        {
+            var h = Human.LocalHuman;
+            if (h == null) { s.Supplies = new SupplyInfo(); return; }
+            if (s.SimTime - _suppliesAt < 30 && s.SimTime >= _suppliesAt) { s.Supplies = _supplies; return; }
+            _suppliesAt = s.SimTime;
+
+            var sup = new SupplyInfo { Scanned = true, RadiusM = SuppliesRadius };
+            var me = h.Position;
+            var r2 = SuppliesRadius * SuppliesRadius;
+            var suitTank = h.Suit?.AirTank;
+            var wasteTank = h.Suit?.WasteTank;
+            OcclusionManager.AllThings.ForEach(t =>
+            {
+                try
+                {
+                    if (t == null || t.IsBeingDestroyed) return;
+                    if (!(t is Item) && !(t is DynamicGasCanister)) return;
+                    var root = t.RootParent ?? t;
+                    var carried = root == h;
+                    if (!carried && (root.Position - me).sqrMagnitude > r2) return;
+                    switch (t)
+                    {
+                        case Food f:
+                            if (f.Quantity <= 0 || f.NutritionValue <= 0) break;
+                            sup.FoodBars += f.NutritionValue * f.Quantity / 50f; sup.FoodItems++;
+                            Count(sup.FoodKinds, f, 1); if (carried) sup.CarriedFood++;
+                            break;
+                        case StackableFood sf:
+                            if (sf.Quantity <= 0 || sf.NutritionValue <= 0) break;
+                            sup.FoodBars += sf.NutritionValue * sf.Quantity / 50f; sup.FoodItems += sf.Quantity;
+                            Count(sup.FoodKinds, sf, sf.Quantity); if (carried) sup.CarriedFood += sf.Quantity;
+                            break;
+                        case HydrationBase w:
+                            if (w.Quantity <= 0) break;
+                            sup.WaterBars += w.Quantity; sup.WaterItems++;
+                            Count(sup.WaterKinds, w, 1); if (carried) sup.CarriedWater++;
+                            break;
+                        case GasCanister c:
+                            // Small canisters don't count toward air: only the suit tank and the big portable
+                            // tanks do. Their water is still listed as stored water.
+                            if (c == suitTank || c == wasteTank || c.InternalAtmosphere == null) break;
+                            sup.TankWaterL += c.InternalAtmosphere.GasMixture.Water.Quantity.ToFloat() / 55.5556f;
+                            break;
+                        case DynamicGasCanister tank:
+                            // Portable gas / liquid tanks (the big ones you drag around and fill canisters from).
+                            if (tank.InternalAtmosphere == null) break;
+                            var to2 = BreathableO2(tank.InternalAtmosphere.GasMixture);
+                            if (to2 > 0.5f) { sup.O2Mol += to2; sup.O2Tanks++; }
+                            sup.TankWaterL += tank.InternalAtmosphere.GasMixture.Water.Quantity.ToFloat() / 55.5556f;
+                            break;
+                    }
+                }
+                catch { }
+            });
+            foreach (var kv in s.DeviceTypes)
+            {
+                if (kv.Key.IndexOf("Toilet", StringComparison.OrdinalIgnoreCase) >= 0) sup.Toilets += kv.Value;
+                if (kv.Key.IndexOf("Shower", StringComparison.OrdinalIgnoreCase) >= 0) sup.Showers += kv.Value;
+            }
+            _supplies = sup;
+            s.Supplies = sup;
+        }
+
+        static void Count(Dictionary<string, int> kinds, Thing t, int n)
+        {
+            var name = SafeName(t);
+            kinds.TryGetValue(name, out var c);
+            kinds[name] = c + n;
+        }
+
+        /// <summary>
+        /// The oxygen in a tank, or 0 if it's mixed with fuel or toxic gas (a fuel tank is oxygen plus volatiles
+        /// or hydrogen: not something to breathe). Oxygen with nitrogen and a little CO2, like air, still counts.
+        /// </summary>
+        static float BreathableO2(GasMixture g)
+        {
+            var o2 = g.Oxygen.Quantity.ToFloat();
+            if (o2 <= 0) return 0;
+            var bad = g.Methane.Quantity.ToFloat() + g.Hydrogen.Quantity.ToFloat() + g.Pollutant.Quantity.ToFloat()
+                + g.NitrousOxide.Quantity.ToFloat() + g.Hydrazine.Quantity.ToFloat() + g.Ozone.Quantity.ToFloat()
+                + g.LiquidMethane.Quantity.ToFloat() + g.LiquidHydrogen.Quantity.ToFloat() + g.LiquidHydrazine.Quantity.ToFloat();
+            return bad > 0.05f * o2 ? 0 : o2;
         }
 
         static readonly (PlantStatusType type, string label)[] PlantProblems =

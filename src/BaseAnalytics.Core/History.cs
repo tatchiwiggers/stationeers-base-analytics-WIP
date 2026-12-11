@@ -74,6 +74,7 @@ namespace BaseAnalytics.Core
     {
         readonly AlertEngine _engine;
         readonly History _history = new History();
+        readonly Survival _survival = new Survival();
         long _seq;
 
         public Analyzer(Settings settings) { _engine = new AlertEngine(settings); }
@@ -95,6 +96,7 @@ namespace BaseAnalytics.Core
                 History = _history.ToArray(),
                 FixNow = NextSteps.FixNow(snap, active),
                 BuildNext = NextSteps.BuildNext(snap),
+                Needs = _survival.Evaluate(snap),
                 Sequence = ++_seq,
             };
         }

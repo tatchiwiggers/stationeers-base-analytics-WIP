@@ -46,6 +46,8 @@ namespace BaseAnalytics.Core
         public HistoryPoint[] History = new HistoryPoint[0];
         public List<Suggestion> FixNow = new List<Suggestion>();
         public List<Suggestion> BuildNext = new List<Suggestion>();
+        /// <summary>Supplies card: how long air, food and water last, and toilet, hygiene, mood.</summary>
+        public List<Need> Needs = new List<Need>();
         /// <summary>Increments with every published state.</summary>
         public long Sequence;
     }

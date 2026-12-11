@@ -70,6 +70,13 @@
   .where { color: var(--accent); font-size: 12px; }
   .tip { font-size: 12px; color: var(--muted); background: var(--panel2); border-radius: 6px; padding: 6px 10px; margin: -4px 0 12px; }
   .net .bats li { align-items: center; }
+  .needs { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+  .need { background: var(--panel2); border-radius: 8px; padding: 9px 12px; border-left: 4px solid var(--good); }
+  .need.warn { border-color: var(--warn); } .need.bad { border-color: var(--bad); } .need.info { border-color: var(--info); }
+  .need .lbl { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .6px; }
+  .need .val { font-size: 20px; font-weight: 600; margin: 2px 0; } .need .sub { font-size: 12px; color: var(--muted); font-weight: 400; }
+  .need.warn .val { color: var(--warn); } .need.bad .val { color: var(--bad); }
+  .need .d { font-size: 12px; color: var(--muted); }
   #flash { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #16304d; border: 1px solid #24476d; color: var(--text); padding: 8px 16px; border-radius: 8px; display: none; z-index: 5; }
   dialog#guide { max-width: 860px; width: calc(100% - 40px); max-height: calc(100vh - 60px); background: var(--panel); color: inherit; border: 1px solid var(--panel2); border-radius: 12px; padding: 22px 26px; }
   dialog#guide::backdrop { background: rgba(0,0,0,.6); }
@@ -151,6 +158,11 @@
   <section class="card span8 live" data-tab="overview">
     <h2>Alerts <span class="pill" id="alertCount">0</span></h2>
     <div class="alerts" id="alerts"></div>
+  </section>
+
+  <section class="card span12 live" data-tab="overview">
+    <h2>🧭 How long you can last <span class="pill" id="needsNote"></span></h2>
+    <div class="needs" id="needs"></div>
   </section>
 
   <section class="card span6 live next fix" data-tab="overview">
@@ -320,7 +332,8 @@ function render(s) {
     $("vitals").innerHTML = vital("Food", f[0], f[1]) + vital("Water", wa[0], wa[1]) + vital("Health", h[0], h[1]) +
       (p.hasSuit ? vital("Suit air", p.suitAir >= 0 ? fmt(p.suitAir) + " kPa" : "none", p.suitAir >= 0 && p.suitAir < 500 ? "warn" : "") +
         vital("Suit battery", p.suitBattery >= 0 ? Math.round(p.suitBattery * 100) + "%" : "none", p.suitBattery >= 0 && p.suitBattery < .2 ? "warn" : "") : "") +
-      vital("Air around you", `${fmt(p.airPressure)} kPa`) + vital("Air temp", `${fmt(p.airTempC)} °C`);
+      vital("Air around you", p.airKnown ? `${fmt(p.airPressure)} kPa` : "–") + vital("Air temp", p.airKnown ? `${fmt(p.airTempC)} °C` : "–") +
+      (p.hasSuit ? vital("Helmet", p.helmetClosed ? "closed" : "open", !p.helmetClosed && p.airKnown && (p.airPressure < 20 || p.airO2 < 16) ? "bad" : "") : "");
   }
 
   const we = s.weather;
@@ -336,6 +349,7 @@ function render(s) {
     `<div><span class="muted">${ago(w.simTime, e.t)}</span> <span class="${e.kind === "raised" ? sevClass(e.severity) : "good"}">${e.kind === "raised" ? "▲" : "✓"}</span> ${esc(e.title)}</div>`).join("")
     : `<div class="muted">Nothing yet.</div>`;
 
+  renderNeeds(s);
   renderPower(s);
   renderSteps($("fixNow"), s.fixNow, "Nothing to fix. Your base is healthy.", true);
   renderSteps($("buildNext"), s.buildNext, "No suggestions right now. Your base has the basics covered.", false);
@@ -392,6 +406,22 @@ function renderSteps(el, items, emptyText, isFix) {
     return `<li class="${cls}"><span class="t">${esc(x.title)}<span class="c">${esc(x.category)}</span></span><span class="w">${esc(x.why)}</span>${where}${btn}</li>`;
   }).join("");
 }
+
+// --- how long you can last ----------------------------------------------
+const NEED_ICON = { air: "🫁", food: "🍞", water: "💧", toilet: "🚽", hygiene: "🚿", mood: "🙂" };
+function renderNeeds(s) {
+  const needs = s.needs || [];
+  const sup = s.supplies || {};
+  $("needsNote").textContent = sup.scanned ? `counting what you carry + within ${sup.radius} m · 1 day = ${mins(w0(s) / 60)}` : "";
+  if (!needs.length) { $("needs").innerHTML = `<div class="muted">Shown once you're in the world.</div>`; return; }
+  $("needs").innerHTML = needs.map(n => {
+    // "36% full · full in 0.9 days (21 min of play)" -> big "36% full", small "full in 0.9 days · 21 min of play"
+    const parts = String(n.value || "").replace(/ \((.*)\)$/, " · $1").split(" · ");
+    const val = esc(parts[0]) + (parts.length > 1 ? `<div class="sub">${esc(parts.slice(1).join(" · "))}</div>` : "");
+    return `<div class="need ${n.status}"><div class="lbl">${NEED_ICON[n.key] || ""} ${esc(n.label)}</div><div class="val">${val}</div><div class="d">${esc(n.detail)}</div></div>`;
+  }).join("");
+}
+const w0 = s => s.world.dayLength || 1200;
 
 // --- find it in game ----------------------------------------------------
 // Short marker text: "Power network with Main bank (#42): batteries low" -> "Main bank (#42)".
