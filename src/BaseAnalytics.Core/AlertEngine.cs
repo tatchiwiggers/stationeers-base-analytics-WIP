@@ -140,19 +140,25 @@ namespace BaseAnalytics.Core
                         "Below the game's safe minimum. You will need a helmet here.", r.Pos);
                 if (r.O2KPa < _s.RoomO2LowKPa)
                     Add(list, $"room.lowO2.{r.Id}", Severity.Warning, "Atmosphere", $"{name} oxygen low: {r.O2KPa:0.0} kPa",
-                        "Not enough O2 to breathe without a suit. Add oxygen or check the O2 supply.", r.Pos);
+                        FormattableString.Invariant($"You need at least {_s.RoomO2LowKPa:0} kPa of O2 to breathe without a helmet. 20–30 kPa of O2, with nitrogen filling the rest, is the usual setup. Add oxygen or check the O2 supply."), r.Pos);
                 if (r.CO2KPa > _s.RoomCO2HighKPa)
-                    Add(list, $"room.highCO2.{r.Id}", Severity.Warning, "Atmosphere", $"{name} CO2 high: {r.CO2KPa:0.0} kPa",
-                        "Breathing and burning add CO2. Scrub it with a filtration unit or plants.", r.Pos);
+                {
+                    // Shown as a share of the room's air, like the game's tablet. The limit itself is a partial
+                    // pressure (about 1–2 kPa is the target), so the target % depends on the room's pressure.
+                    var p = Math.Max(r.PressureKPa, 1f);
+                    Add(list, $"room.highCO2.{r.Id}", Severity.Warning, "Atmosphere", $"{name} CO2 high: {r.CO2KPa / p * 100f:0.0}%",
+                        $"Aim for about {1f / p * 100f:0.#}–{2f / p * 100f:0.#}% at this room's pressure: safe for you and still enough for plants. Breathing and burning add CO2. Scrub it with a filtration unit or plants.", r.Pos);
+                }
                 if (r.PollutantKPa > _s.RoomPollutantHighKPa)
                     Add(list, $"room.pollutant.{r.Id}", Severity.Critical, "Atmosphere", $"{name} toxic pollutant: {r.PollutantKPa:0.00} kPa",
-                        "Pollutant (X) is poisonous. Filter it out and keep your helmet on.", r.Pos);
+                        "Pollutant (X) harms you and your plants: keep it out completely. Filter it out and keep your helmet on.", r.Pos);
                 if (r.N2OKPa > _s.RoomN2OHighKPa)
-                    Add(list, $"room.n2o.{r.Id}", Severity.Warning, "Atmosphere", $"{name} N2O high: {r.N2OKPa:0.0} kPa",
-                        "Nitrous oxide can knock you unconscious.", r.Pos);
+                    Add(list, $"room.n2o.{r.Id}", Severity.Warning, "Atmosphere", $"{name} N2O in the air: {r.N2OKPa:0.0} kPa",
+                        "Nitrous oxide harms you and your plants, and can knock you unconscious: keep it out completely.", r.Pos);
                 if (r.VolatilesKPa > _s.RoomVolatilesHighKPa && r.O2KPa > 5f)
                     Add(list, $"room.volatiles.{r.Id}", Severity.Critical, "Atmosphere", $"{name} fire risk: volatiles {r.VolatilesKPa:0.0} kPa with oxygen",
-                        "Fuel and oxygen mixed: one spark ignites it. Vent the volatiles.", r.Pos);
+                        (r.O2KPa > 30f ? FormattableString.Invariant($"Fuel mixed with a lot of oxygen ({r.O2KPa:0} kPa): one spark ignites it. ") : "Fuel and oxygen mixed: one spark ignites it. ")
+                        + "Keep volatiles out completely and vent them.", r.Pos);
                 var tc = C(r.TempK);
                 if (tc < _s.RoomTempLowC)
                     Add(list, $"room.cold.{r.Id}", Severity.Warning, "Atmosphere", $"{name} cold: {tc:0} °C",
@@ -261,7 +267,8 @@ namespace BaseAnalytics.Core
 
         static string PowerHint(Snapshot snap, PowerNetInfo p)
         {
-            if (p.SolarW < 1f && !snap.SunUp && p.GeneratedW < 1f) return "Night: solar panels are producing nothing. Add batteries or another generator.";
+            if (p.SolarPanels > 0 && p.SolarW < 1f && !snap.SunUp && p.GeneratedW < 1f) return "Night: solar panels are producing nothing. Add batteries or another generator.";
+            if (p.GeneratedW < 1f) return "Nothing on this network is making power. Check that your generators have fuel and are switched on, or add another power source.";
             if (snap.Weather.Running && p.SolarW < p.GeneratedW + 1f) return "A storm is blocking the sun, so solar output is down.";
             if (p.GeneratedW < p.DemandW) return $"Generators make {p.GeneratedW:0} W but devices want {p.DemandW:0} W. Add generation or turn devices off.";
             return "Demand is higher than supply. Check for new or stuck high-power devices.";

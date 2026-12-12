@@ -40,7 +40,7 @@ namespace BaseAnalytics.Tests
             var titles = st.FixNow.Select(f => f.Title).ToList();
             Assert.Equal("Eat something (12% left)", titles[0]);
             Assert.StartsWith("Close the power gap: about 948 W more generation needed", titles[1]);
-            Assert.StartsWith("Scrub CO2 in room #2 (8.9 kPa)", titles[2]);
+            Assert.StartsWith("Scrub CO2 in room #2 (11.8%)", titles[2]);
             Assert.Equal("Check Powered Vent with an error light", titles[3]);
             Assert.Contains("(no power)", st.FixNow[3].Why);
         }
@@ -113,20 +113,40 @@ namespace BaseAnalytics.Tests
             var s = new Snapshot { SunUp = true, DayLengthSeconds = 1200 };
             s.Player = new PlayerInfo { Present = true, HasSuit = true, Food = 1, Water = 1 };
             s.Body = new BodyInfo { Known = true, O2MolPerSec = 0.0192f, SuitO2Mol = 100, WaterBarsPerSec = 0.0005f, FoodBarsPerSec = 1f / 3600f };
-            s.Supplies = new SupplyInfo { Scanned = true, O2Mol = 2500, O2Tanks = 1, WaterBars = 6 };
+            s.Supplies = new SupplyInfo { Scanned = true, O2Mol = 2500, O2Tanks = 1, WaterBars = 6, FoodBars = 17 };
             s.Power.Add(new PowerNetInfo { Id = 1, Devices = 3, DemandW = 1000 });
             s.DeviceTypes["StructureSolidFuelGenerator"] = 1;
             return s;
         }
 
         [Fact]
-        public void Build_next_goes_shelter_then_air_and_water_then_power()
+        public void Build_next_goes_shelter_power_greenhouse_water_oxygen()
         {
             var titles = NextSteps.BuildNext(FreshStart()).Select(x => x.Title).ToList();
-            Assert.Equal("Build a pressurised, breathable room", titles[0]);
-            Assert.Equal("Plan a way to make oxygen", titles[1]);
-            Assert.Equal("Plan a water supply", titles[2]);
-            Assert.Equal("Build storm-proof solar panels", titles[3]);
+            Assert.Equal(new[]
+            {
+                "Build a pressurised, breathable room",
+                "Build storm-proof solar panels",
+                "Start a greenhouse",
+                "Plan a water supply",
+                "Plan a way to make oxygen",
+            }, titles);
+        }
+
+        [Fact]
+        public void A_supply_running_out_soon_jumps_above_power()
+        {
+            var s = FreshStart();
+            s.Supplies.WaterBars = 1;                                  // 2 bars / 0.0005 / 1200 = 3.3 days
+            var titles = NextSteps.BuildNext(s).Select(x => x.Title).ToList();
+            Assert.True(titles.IndexOf("Plan a water supply") < titles.IndexOf("Build storm-proof solar panels"));
+        }
+
+        [Fact]
+        public void Greenhouse_says_to_start_early_and_how_long_food_lasts()
+        {
+            var g = NextSteps.BuildNext(FreshStart()).Single(x => x.Title == "Start a greenhouse");
+            Assert.Contains("Start early: plants take a while to grow. Your food lasts about 54 days.", g.Why);
         }
 
         [Fact]

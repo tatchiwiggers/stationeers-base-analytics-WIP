@@ -12,7 +12,10 @@ All notable changes to Base Analytics. Versions follow `mod/About/About.xml`.
   - **Toilet:** how full you are and when you'll need one (you can go from 25%). It warns before an accident and says if you have no toilet yet. Hidden when sanitation is off in the world settings.
   - **Hygiene and mood:** current level, the trend, and what helps (a shower, taking the suit off in a breathable room).
   - Uses the game's own hunger, thirst and hygiene rates, including heat making you thirstier.
-- **Build next follows how players think:** shelter first, then air and water, then power, then food. New: "Plan a way to make oxygen" and "Plan a water supply", each saying how long your starting supplies last. They disappear once your base makes its own. Filtration is suggested only when CO2 reaches the warning level, and with low priority.
+- **Build next follows how players think:** shelter first, then power (it runs everything else), a greenhouse (plants take a while to grow), water, then oxygen. New: "Plan a water supply" and "Plan a way to make oxygen", each saying how long your starting supplies last. They disappear once your base makes its own. Any supply that runs out within 5 days jumps above power. Filtration is suggested only when CO2 reaches the warning level, and with low priority.
+- **Gas alerts follow the usual base setup:** CO2 about 1–2 kPa (safe for you, enough for plants), O2 at least 16 kPa (20–30 kPa with nitrogen is usual), and no pollutants, N2O or volatiles. These three now alert at a trace (0.1 / 0.5 / 0.5 kPa, was 0.5 / 5 / 5). Saved settings still at the old defaults update automatically. The alert texts explain the target ranges.
+- **CO2 is shown as a percentage** of the room's air ("Room #2 CO2 high: 5.3%"), in alerts, Fix now and the rooms table. The alert gives the target range for that room's pressure.
+- **Fixed:** a power network making nothing at night blamed "solar panels" even when there were none. It now says to check that your generators have fuel and are switched on.
 - **F8 panel:** a new Needs line with the same values in short form.
 - **Overview:** "Air around you" now shows the air outside your suit (it showed the air inside your helmet), and a Helmet open/closed line.
 - `/api/state` gains `needs`, `body` and `supplies`.

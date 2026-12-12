@@ -312,5 +312,11 @@ The development PC has no GPU and cannot run the game, so in-game testing happen
 - Confirm the Workshop upload flow. SLP's docs say `WorkshopHandle` is written after upload; verify how.
 - Check whether the StationeersMonitor mod on Nexus (stationeers/mods/1) overlaps with this one.
 - Fix the build warning MSB3277, a reference version conflict, probably from netstandard; consider targeting net472.
-- v1 thresholds (O2 16 kPa, CO2 2 kPa, pollutant 0.5 kPa, comfort 5-40 °C, habitat = pressure >= 50 kPa and O2 >= 5 kPa) are starting points; tune after play testing.
+- Gas thresholds (v1.3, aligned with the Stationeers wiki's base-air guidance): O2 ≥ 16 kPa (20–30 kPa with N2 is usual; extra O2 isn't toxic but adds fire risk), CO2 target 1–2 kPa (warn above 2), pollutant 0.1, N2O 0.5, volatiles 0.5 kPa ("keep out completely"). Comfort 5–40 °C. Habitat = pressure ≥ 50 kPa and O2 ≥ 5 kPa.
+  - `Plugin.BindConfig` has `Moved()`: a saved config value still equal to an old default is moved to the new default. Use it whenever a default changes.
+  - CO2 is shown as % of the room's air (alerts, Fix now, rooms table), but the limit stays a partial pressure, so the alert gives the target % for that room's pressure.
+- Build next order (agreed with the user and Twitch viewers): shelter 95 → solar 90 → greenhouse 80 → water 78 → oxygen 76 → batteries 70/60 → filtration 45 (only when CO2 > 2 kPa or pollutants). Any supply under `NextSteps.UrgentDays` (5 game days) jumps to 91–93.
+- Air estimate before measuring: lungs rate × `Survival.SuitUseFactor` (1.6).
+- Known small issue: an airlock or a one-cell pocket can share a room's air, so the same CO2 warning shows twice (rooms #1 and #2 in Mars2_3). Consider merging rooms with identical air.
+- Idea: remember the measured suit O2 rate across reloads.
 - "Habitat" rule decides which rooms get O2/toxin/comfort alerts; check it against real bases (greenhouses, airlocks).

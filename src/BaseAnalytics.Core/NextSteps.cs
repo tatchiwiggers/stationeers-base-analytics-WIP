@@ -30,6 +30,8 @@ namespace BaseAnalytics.Core
     {
         public const int MaxFix = 6;
         public const int MaxBuild = 5;
+        /// <summary>A supply (air, water, food) running out within this many game days jumps above power.</summary>
+        public const double UrgentDays = 5;
         const float K = 273.15f;
 
         // ------------------------------------------------------------------ fix now
@@ -247,8 +249,9 @@ namespace BaseAnalytics.Core
             var capacity = nets.Sum(p => p.CapacityJ);
             var nightMinutes = s.DayLengthSeconds / 2f / 60f;
 
-            // Order follows how players think about a new base: shelter first, then air and water,
-            // then power to run it all, then food. Filtration only once CO2 is actually a problem.
+            // Order (agreed with players): shelter, power (it runs everything else), a greenhouse (plants
+            // take long to grow), water, oxygen, and filtration only once CO2 is actually a problem.
+            // Any supply under UrgentDays jumps above power.
             var day = s.DayLengthSeconds > 0 ? s.DayLengthSeconds : 1200f;
 
             // Shelter.
@@ -263,7 +266,7 @@ namespace BaseAnalytics.Core
                 var o2Rate = s.Body.O2MolPerSec * Survival.SuitUseFactor;
                 var airDays = o2Rate > 0 ? (Math.Max(0, s.Body.SuitO2Mol) + s.Supplies.O2Mol) / o2Rate / day : double.PositiveInfinity;
                 var left = double.IsInfinity(airDays) ? "" : Invariant($" (about {airDays:0} days left)");
-                list.Add(S(airDays < 10 ? 88 : 85, "Atmosphere", "Plan a way to make oxygen",
+                list.Add(S(airDays < UrgentDays ? 93 : 76, "Atmosphere", "Plan a way to make oxygen",
                     "Your oxygen only comes from the tanks you started with" + left + ". Oxygen can be made from ice or water with the right machine: search the How-to tab when you're ready."));
             }
 
@@ -272,13 +275,13 @@ namespace BaseAnalytics.Core
             if (!makesWater && s.Player.Present && s.Body.Known && s.Body.WaterBarsPerSec > 0)
             {
                 var waterDays = (Math.Max(0, s.Player.Water) + s.Supplies.WaterBars) / s.Body.WaterBarsPerSec / day;
-                list.Add(S(waterDays < 10 ? 86 : 80, "Player", "Plan a water supply",
+                list.Add(S(waterDays < UrgentDays ? 92 : 78, "Player", "Plan a water supply",
                     Invariant($"Your drinking water is only what you started with (about {waterDays:0} days left). Ice melts into water, and machines can bottle it for you: search the How-to tab when you're ready.")));
             }
 
             // Power: generation.
             if (solarPanels == 0 && (deficit || generated < baseDemand))
-                list.Add(S(75, "Power", "Build storm-proof solar panels",
+                list.Add(S(90, "Power", "Build storm-proof solar panels",
                     Invariant($"You have none, and all your generators together make {PowerDiagnosis.Watts(generated)}{Breakdown(generated, nets.Sum(p => p.WindW))} while the base uses {PowerDiagnosis.Watts(baseDemand)}. Solar refills your batteries every day for free. On Mars, dust storms damage exposed panels: use heavy (storm-resistant) panels or shelter them."), "solar"));
             else if (solarPanels == 0 && generated > 0)
                 list.Add(S(35, "Power", "Add solar panels", "Free daytime power that keeps your batteries topped up, and a backup if the other generators stop.", "solar"));
@@ -326,9 +329,13 @@ namespace BaseAnalytics.Core
             // Food.
             if (s.Plants.Count == 0)
             {
-                var hungry = s.Player.Present && s.Player.Food < 0.3f;
-                list.Add(S(hungry ? 65 : 40, "Plants", "Start a greenhouse",
-                    (hungry ? "You're running low on food. " : "") + "Hydroponics trays with grow lights give you a steady food supply, and plants turn CO2 into oxygen.", "greenhouse"));
+                var foodDays = s.Player.Present && s.Body.Known && s.Body.FoodBarsPerSec > 0
+                    ? (Math.Max(0, s.Player.Food) + s.Supplies.FoodBars) / s.Body.FoodBarsPerSec / day
+                    : double.PositiveInfinity;
+                var hungry = s.Player.Present && (foodDays < UrgentDays || (!s.Body.Known && s.Player.Food < 0.3f));
+                var left = double.IsInfinity(foodDays) ? "" : Invariant($" Your food lasts about {foodDays:0} days.");
+                list.Add(S(hungry ? 91 : 80, "Plants", "Start a greenhouse",
+                    (hungry ? "You're running low on food." : "Start early: plants take a while to grow.") + left + " Hydroponics trays with grow lights give you a steady food supply, and plants turn CO2 into oxygen.", "greenhouse"));
             }
 
             return list.OrderByDescending(x => x.Priority).Take(MaxBuild).ToList();

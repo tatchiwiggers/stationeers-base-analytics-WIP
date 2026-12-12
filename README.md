@@ -161,7 +161,7 @@ The panel doesn't react to F8 while you're typing (chat, labels, computers), so 
 - **Base health:** the score ring and a score per category (Atmosphere, Pipes, Power, Devices, Weather, Player, Plants).
 - **Alerts:** everything currently wrong, most serious first. Red = critical (act now), yellow = warning (act soon), grey = info.
 - **🛠 Fix now:** problems grouped into actions and ranked. For example, several rooms with high CO2 become one action: "Scrub CO2 in room #2, #5…". The reason under each action tells you what's going on and what usually fixes it.
-- **🏗 Build next:** what would make your base safer or more self-sufficient, based on what it has and what it lacks. The order is shelter first, then air and water, then power, then food. Filtration only comes up once CO2 actually builds up.
+- **🏗 Build next:** what would make your base safer or more self-sufficient, based on what it has and what it lacks. The order is shelter first, then power, a greenhouse, water and oxygen. Anything that runs out within 5 days jumps to the top. Filtration only comes up once CO2 actually builds up.
 - **🧭 How long you can last:** how many days your air, food and water will last, plus toilet, hygiene and mood. Air counts your suit tank and any big portable oxygen tank near you (not small canisters or fuel tanks), and is measured while your helmet is closed. Food and water count what you carry and what's within 60 m. A Stationeers day is short (20 minutes on most worlds), so each value also says how long that is in real play.
 - **You:** food, water, health and suit status.
 - **World:** save name, planet, day, counts of rooms, pipes, devices and plants, and the mod version.
@@ -279,11 +279,11 @@ The marker disappears when you get within about 2.5 m, after 3 minutes, or when 
 | Alert | What it means | What usually fixes it |
 |---|---|---|
 | **Fire** | Something is burning in a room. | Get out, vent the room or remove the oxygen. |
-| **Low pressure / low O2** (breathable room) | Not enough air or oxygen to breathe safely (below 20 kPa, or O2 below 16 kPa). | Find the leak, top up oxygen. |
+| **Low pressure / low O2** (breathable room) | Not enough air or oxygen to breathe safely (below 20 kPa, or O2 below 16 kPa). 20–30 kPa of O2, with nitrogen filling the rest, is the usual setup. More O2 isn't toxic, but it makes any fuel leak a fire risk. | Find the leak, top up oxygen. |
 | **High pressure** | Above 607.95 kPa, the game's safe maximum for rooms. | Vent gas out; check regulators. |
 | **Leak** | Pressure dropped quickly (10 kPa within 10 s). | Look for an open door, airlock or broken wall or window. |
-| **High CO2** | CO2 above 2 kPa. You'll feel it soon. | Filtration (with a CO2 filter), or plants. |
-| **Pollutant / N2O / Volatiles** | Toxic or flammable gas in a breathable room. Volatiles plus oxygen are a fire risk. | Filter it out; find where it comes from. |
+| **High CO2** | Shown as a share of the room's air (for example 5.3%). It warns above 2 kPa of CO2, which is about 2.6% in a room at 77 kPa. Aim for about 1–2 kPa: safe for you and still enough for plants, which slowly pull it down. The alert gives the target % for that room. | Filtration (with a CO2 filter), or plants. |
+| **Pollutant / N2O / Volatiles** | Any more than a trace in a breathable room (pollutant 0.1 kPa, N2O and volatiles 0.5 kPa). They harm you and your plants; volatiles plus oxygen are a fire risk. | Keep them out completely: filter them out and find where they come from. |
 | **Cold / Hot** | A breathable room is outside 5–40 °C. | Heater, cooler or air conditioner. |
 | **Burst pipe** | A pipe piece broke and is leaking. | Replace it; find out why (pressure? liquid? ice?). |
 | **Pipe under strain** | Pressure difference above 80% of what the pipe holds. | Lower pressure or temperature before it bursts. |
@@ -324,7 +324,7 @@ Open it with Notepad **while the game is closed**, change a value and save. Ever
 | Rooms | `PressureLowKPa` / `PressureHighKPa` | `20` / `607.95` | Room pressure limits. |
 | Rooms | `O2LowKPa` | `16` | Minimum oxygen partial pressure. |
 | Rooms | `CO2HighKPa` | `2` | Maximum CO2. |
-| Rooms | `PollutantHighKPa` / `N2OHighKPa` / `VolatilesHighKPa` | `0.5` / `5` / `5` | Toxic and flammable gas limits. |
+| Rooms | `PollutantHighKPa` / `N2OHighKPa` / `VolatilesHighKPa` | `0.1` / `0.5` / `0.5` | Toxic and flammable gas limits. These gases should be kept out completely, so only traces are allowed. Saved values still at the old defaults (`0.5` / `5` / `5`) are updated automatically. |
 | Rooms | `TempLowC` / `TempHighC` | `5` / `40` | Comfort range in °C. |
 | Rooms | `LeakDropKPa` / `LeakWindowSeconds` | `10` / `10` | What counts as a leak. |
 | Pipes | `DamagedRatio` | `0.5` | Pipe damage share that alerts. |

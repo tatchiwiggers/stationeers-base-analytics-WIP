@@ -64,6 +64,14 @@ namespace BaseAnalytics
             var s = new Settings();
             float F(string section, string key, float def, string desc) => c.Bind(section, key, def, desc).Value;
             bool B(string section, string key, bool def, string desc) => c.Bind(section, key, def, desc).Value;
+            // A default that changed: a saved value still equal to the old default moves to the new one,
+            // so players get the better limit while values they chose themselves are kept.
+            float Moved(string section, string key, float def, float oldDef, string desc)
+            {
+                var e = c.Bind(section, key, def, desc);
+                if (Math.Abs(e.Value - oldDef) < 1e-4f) e.Value = def;
+                return e.Value;
+            }
 
             s.HoldSeconds = F("Alerts", "HoldSeconds", s.HoldSeconds, "A problem must last this many seconds before it alerts.");
             s.PlantHoldSeconds = F("Alerts", "PlantHoldSeconds", s.PlantHoldSeconds, "Same, for plant problems.");
@@ -72,9 +80,9 @@ namespace BaseAnalytics
             s.RoomPressureHighKPa = F("Rooms", "PressureHighKPa", s.RoomPressureHighKPa, "Rooms above this pressure alert (game safe maximum: 607.95).");
             s.RoomO2LowKPa = F("Rooms", "O2LowKPa", s.RoomO2LowKPa, "Oxygen partial pressure below this alerts.");
             s.RoomCO2HighKPa = F("Rooms", "CO2HighKPa", s.RoomCO2HighKPa, "CO2 partial pressure above this alerts.");
-            s.RoomPollutantHighKPa = F("Rooms", "PollutantHighKPa", s.RoomPollutantHighKPa, "Pollutant (X) partial pressure above this alerts.");
-            s.RoomN2OHighKPa = F("Rooms", "N2OHighKPa", s.RoomN2OHighKPa, "Nitrous oxide partial pressure above this alerts.");
-            s.RoomVolatilesHighKPa = F("Rooms", "VolatilesHighKPa", s.RoomVolatilesHighKPa, "Volatiles above this, with oxygen present, alert as a fire risk.");
+            s.RoomPollutantHighKPa = Moved("Rooms", "PollutantHighKPa", s.RoomPollutantHighKPa, 0.5f, "Pollutant (X) partial pressure above this alerts. Keep it out completely: it harms you and plants.");
+            s.RoomN2OHighKPa = Moved("Rooms", "N2OHighKPa", s.RoomN2OHighKPa, 5f, "Nitrous oxide partial pressure above this alerts. Keep it out completely: it harms you and plants.");
+            s.RoomVolatilesHighKPa = Moved("Rooms", "VolatilesHighKPa", s.RoomVolatilesHighKPa, 5f, "Volatiles above this, with oxygen present, alert as a fire risk.");
             s.RoomTempLowC = F("Rooms", "TempLowC", s.RoomTempLowC, "Breathable rooms colder than this (°C) alert.");
             s.RoomTempHighC = F("Rooms", "TempHighC", s.RoomTempHighC, "Breathable rooms hotter than this (°C) alert.");
             s.LeakDropKPa = F("Rooms", "LeakDropKPa", s.LeakDropKPa, "A pressure drop this large ...");

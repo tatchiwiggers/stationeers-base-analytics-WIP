@@ -48,6 +48,41 @@ namespace BaseAnalytics.Tests
         }
 
         [Fact]
+        public void Toxic_gases_alert_at_a_trace_but_mars_background_does_not()
+        {
+            var e = new AlertEngine(new Settings { HoldSeconds = 0 });
+            var trace = Habitat(); trace.PollutantKPa = 0.024f; trace.CO2KPa = 1.5f;    // a healthy Mars base
+            Assert.Empty(e.Evaluate(Snap(0, trace)).active);
+
+            var bad = Habitat(id: 2, o2: 25); bad.PollutantKPa = 0.2f; bad.N2OKPa = 1f; bad.VolatilesKPa = 1f;
+            var keys = e.Evaluate(Snap(2, bad)).active.Select(a => a.Key).ToList();
+            Assert.Contains("room.pollutant.2", keys);
+            Assert.Contains("room.n2o.2", keys);
+            Assert.Contains("room.volatiles.2", keys);
+        }
+
+        [Fact]
+        public void Power_hint_does_not_blame_solar_when_there_is_none()
+        {
+            var e = new AlertEngine(new Settings { HoldSeconds = 0 });
+            var s = Snap(0); s.SunUp = false;
+            s.Power.Add(new PowerNetInfo { Id = 8244, Devices = 3, DemandW = 1475, GeneratedW = 0, SupplyW = 0 });
+            var a = e.Evaluate(s).active.First(x => x.Category == "Power");
+            Assert.DoesNotContain("solar", a.Hint);
+            Assert.Contains("have fuel and are switched on", a.Hint);
+        }
+
+        [Fact]
+        public void Co2_alert_explains_the_target_range()
+        {
+            var e = new AlertEngine(new Settings { HoldSeconds = 0 });
+            var r = Habitat(pressure: 77f); r.CO2KPa = 4.1f;
+            var a = Assert.Single(e.Evaluate(Snap(0, r)).active);
+            Assert.Equal("Room #1 CO2 high: 5.3%", a.Title);            // 4.1 of 77 kPa
+            Assert.Contains("Aim for about 1.3–2.6% at this room's pressure", a.Hint);
+        }
+
+        [Fact]
         public void Alert_clears_when_condition_ends_and_is_logged()
         {
             var e = new AlertEngine(new Settings { HoldSeconds = 0 });
@@ -137,8 +172,8 @@ namespace BaseAnalytics.Tests
             var e = new AlertEngine(new Settings { HoldSeconds = 0 });
             var s = Snap(0);
             s.SunUp = false;
-            // 300 kJ left, draining 1 kW -> 5 minutes.
-            s.Power.Add(new PowerNetInfo { Id = 3, Devices = 4, Batteries = 1, StoredJ = 300_000, CapacityJ = 3_600_000, BatteryRateW = -1000, SupplyW = 1000, DemandW = 1000 });
+            // 300 kJ left, draining 1 kW -> 5 minutes. Solar panels idle at night.
+            s.Power.Add(new PowerNetInfo { Id = 3, Devices = 4, Batteries = 1, SolarPanels = 4, StoredJ = 300_000, CapacityJ = 3_600_000, BatteryRateW = -1000, SupplyW = 1000, DemandW = 1000 });
             var active = e.Evaluate(s).active;
             var empty = Assert.Single(active, a => a.Key == "power.emptySoon.3");
             Assert.Contains("5 min", empty.Title);

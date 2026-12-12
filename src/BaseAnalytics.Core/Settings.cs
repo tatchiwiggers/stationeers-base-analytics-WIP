@@ -16,9 +16,11 @@ namespace BaseAnalytics.Core
         public float RoomPressureHighKPa = 607.95f;
         public float RoomO2LowKPa = 16f;
         public float RoomCO2HighKPa = 2f;
-        public float RoomPollutantHighKPa = 0.5f;
-        public float RoomN2OHighKPa = 5f;
-        public float RoomVolatilesHighKPa = 5f;
+        // Pollutants, N2O and volatiles should be kept out completely (they harm you and plants),
+        // so these only leave room for traces. Older versions used 0.5 / 5 / 5.
+        public float RoomPollutantHighKPa = 0.1f;
+        public float RoomN2OHighKPa = 0.5f;
+        public float RoomVolatilesHighKPa = 0.5f;
         public float RoomTempLowC = 5f;
         public float RoomTempHighC = 40f;
         /// <summary>A habitat losing this much pressure within LeakWindowSeconds counts as a leak.</summary>

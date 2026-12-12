@@ -361,10 +361,10 @@ function render(s) {
     { h: "Pressure", num: 1, v: r => fmt(r.pressure) + " kPa", cls: r => r.pressure > 607.95 ? "bad" : r.habitat && r.pressure < 20 ? "warn" : "" },
     { h: "Temp", num: 1, v: r => fmt(r.tempC) + " °C", cls: r => r.habitat && (r.tempC < 5 || r.tempC > 40) ? "warn" : "" },
     { h: "O2", num: 1, v: r => fmt(r.o2, 1), cls: r => r.habitat && r.o2 < 16 ? "warn" : "" },
-    { h: "CO2", num: 1, v: r => fmt(r.co2, 2), cls: r => r.habitat && r.co2 > 2 ? "warn" : "" },
+    { h: "CO2", num: 1, v: r => r.pressure > 0 ? fmt(r.co2 / r.pressure * 100, 1) + "%" : "-", cls: r => r.habitat && r.co2 > 2 ? "warn" : "" },
     { h: "N2", num: 1, v: r => fmt(r.n2, 1) },
     { h: "Volatiles", num: 1, v: r => fmt(r.volatiles, 2) },
-    { h: "Pollutant", num: 1, v: r => fmt(r.pollutant, 2), cls: r => r.pollutant > .5 ? "bad" : "" },
+    { h: "Pollutant", num: 1, v: r => fmt(r.pollutant, 2), cls: r => r.pollutant > .1 ? "bad" : "" },
     { h: "Where", html: 1, v: r => `<span class="where">${esc(r.where)}</span>${locBtn(r, "Room #" + r.id)}` },
   ], [...s.rooms].sort((a, b) => (b.habitat - a.habitat) || b.cells - a.cells), "No enclosed rooms.");
 
