@@ -108,13 +108,16 @@ namespace BaseAnalytics.Tests
         }
 
         [Fact]
-        public void Air_shows_measuring_until_the_tank_rate_is_known()
+        public void Air_shows_an_estimate_in_days_until_the_tank_rate_is_known()
         {
             var sv = new Survival();
             var s = Snap(0); s.Body.BreathingFromTank = true;
+            s.Supplies.O2Mol = 2500; s.Supplies.O2Tanks = 1;
             var air = Get(sv.Evaluate(s), "air");
-            Assert.Equal("measuring…", air.Value);
-            Assert.Null(air.Seconds);
+            Assert.Equal(2510 / (0.0192 * Survival.SuitUseFactor), air.Seconds.Value, 0);
+            Assert.StartsWith("about ", air.Value);
+            Assert.Contains("days", air.Value);
+            Assert.Contains("measuring how fast", air.Detail);
         }
 
         [Fact]
@@ -134,11 +137,13 @@ namespace BaseAnalytics.Tests
         }
 
         [Fact]
-        public void Air_without_any_measurement_and_helmet_open_explains_how_to_get_one()
+        public void Air_without_any_measurement_and_helmet_open_still_shows_days()
         {
-            var air = Get(new Survival().Evaluate(Snap()), "air");
-            Assert.Equal("info", air.Status);
-            Assert.Contains("Close your helmet", air.Detail);
+            var s = Snap(); s.Supplies.O2Mol = 2500; s.Supplies.O2Tanks = 1;
+            var air = Get(new Survival().Evaluate(s), "air");
+            Assert.Equal("ok", air.Status);
+            Assert.StartsWith("about ", air.Value);
+            Assert.Contains("close your helmet", air.Detail);
         }
 
         [Fact]

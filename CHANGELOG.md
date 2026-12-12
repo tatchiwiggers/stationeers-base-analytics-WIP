@@ -7,11 +7,12 @@ All notable changes to Base Analytics. Versions follow `mod/About/About.xml`.
 **How long can I last? Air, food and water in days, so you can relax.**
 
 - **New Overview card, 🧭 How long you can last:** air, food, water, toilet, hygiene and mood, each with a plain answer such as "53 days (17.7 h of play)" and a colour (red under 1 day, yellow under 2).
-  - **Air** counts your suit tank plus the big portable oxygen tanks near you. Small spare canisters aren't counted, and neither are tanks mixed with fuel or toxic gas. The rate is measured from your suit tank while your helmet is closed (it shows "measuring…" for the first 30 seconds), because the suit uses more than your lungs alone.
+  - **Air** counts your suit tank plus the big portable oxygen tanks near you. Small spare canisters aren't counted, and neither are tanks mixed with fuel or toxic gas. It's always shown in game days. Until your suit has been measured it shows an estimate ("about 62 days"). After 30 seconds with your helmet closed it switches to the rate your suit really uses, which is more than your lungs alone.
   - **Food and water** count your stomach and what you've drunk, plus every food item and water bottle or packet on you or within 60 m. The detail says how many are carried or nearby, and which kinds ("19× Cereal Bar"). Water stored in tanks is mentioned but not counted, because you can't drink it directly.
   - **Toilet:** how full you are and when you'll need one (you can go from 25%). It warns before an accident and says if you have no toilet yet. Hidden when sanitation is off in the world settings.
   - **Hygiene and mood:** current level, the trend, and what helps (a shower, taking the suit off in a breathable room).
   - Uses the game's own hunger, thirst and hygiene rates, including heat making you thirstier.
+- **Build next follows how players think:** shelter first, then air and water, then power, then food. New: "Plan a way to make oxygen" and "Plan a water supply", each saying how long your starting supplies last. They disappear once your base makes its own. Filtration is suggested only when CO2 reaches the warning level, and with low priority.
 - **F8 panel:** a new Needs line with the same values in short form.
 - **Overview:** "Air around you" now shows the air outside your suit (it showed the air inside your helmet), and a Helmet open/closed line.
 - `/api/state` gains `needs`, `body` and `supplies`.

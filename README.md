@@ -161,7 +161,7 @@ The panel doesn't react to F8 while you're typing (chat, labels, computers), so 
 - **Base health:** the score ring and a score per category (Atmosphere, Pipes, Power, Devices, Weather, Player, Plants).
 - **Alerts:** everything currently wrong, most serious first. Red = critical (act now), yellow = warning (act soon), grey = info.
 - **🛠 Fix now:** problems grouped into actions and ranked. For example, several rooms with high CO2 become one action: "Scrub CO2 in room #2, #5…". The reason under each action tells you what's going on and what usually fixes it.
-- **🏗 Build next:** what would make your base safer or more self-sufficient, based on what it has and what it lacks (no solar? small battery bank? no filtration? no greenhouse?).
+- **🏗 Build next:** what would make your base safer or more self-sufficient, based on what it has and what it lacks. The order is shelter first, then air and water, then power, then food. Filtration only comes up once CO2 actually builds up.
 - **🧭 How long you can last:** how many days your air, food and water will last, plus toilet, hygiene and mood. Air counts your suit tank and any big portable oxygen tank near you (not small canisters or fuel tanks), and is measured while your helmet is closed. Food and water count what you carry and what's within 60 m. A Stationeers day is short (20 minutes on most worlds), so each value also says how long that is in real play.
 - **You:** food, water, health and suit status.
 - **World:** save name, planet, day, counts of rooms, pipes, devices and plants, and the mod version.
@@ -434,7 +434,7 @@ Directions are compass directions on the game's grid (north = +Z), not "left/rig
 
 - **Days are short.** A Stationeers day is 20 minutes of play on most worlds, so 70 days is about 23 hours. The value in brackets is the real play time.
 - **The game pauses when its window isn't focused**, so time spent looking at the dashboard doesn't count.
-- **Air says "measuring…"** until your helmet has been closed for about 30 seconds of play. A big portable oxygen tank (790 L holds about 2,500 mol) adds a lot: that's about 9 full suit canisters.
+- **Air says "about"** until your helmet has been closed for about 30 seconds of play. Then it switches from an estimate to what your suit really uses. A big portable oxygen tank (790 L holds about 2,500 mol) adds a lot: that's about 9 full suit canisters.
 - **Food or water off by one?** The detail line lists what was counted and whether it's on you or nearby. The bottle in your suit counts too.
 - Only things on you or within 60 m are counted, and the count updates every 30 seconds.
 

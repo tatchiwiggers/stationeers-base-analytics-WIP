@@ -107,6 +107,58 @@ namespace BaseAnalytics.Tests
             Assert.Empty(NextSteps.FixNow(s, new Alert[0]));
         }
 
+        /// <summary>A fresh start: suit, starting tanks and food/water, a generator with no fuel, no shelter yet.</summary>
+        static Snapshot FreshStart()
+        {
+            var s = new Snapshot { SunUp = true, DayLengthSeconds = 1200 };
+            s.Player = new PlayerInfo { Present = true, HasSuit = true, Food = 1, Water = 1 };
+            s.Body = new BodyInfo { Known = true, O2MolPerSec = 0.0192f, SuitO2Mol = 100, WaterBarsPerSec = 0.0005f, FoodBarsPerSec = 1f / 3600f };
+            s.Supplies = new SupplyInfo { Scanned = true, O2Mol = 2500, O2Tanks = 1, WaterBars = 6 };
+            s.Power.Add(new PowerNetInfo { Id = 1, Devices = 3, DemandW = 1000 });
+            s.DeviceTypes["StructureSolidFuelGenerator"] = 1;
+            return s;
+        }
+
+        [Fact]
+        public void Build_next_goes_shelter_then_air_and_water_then_power()
+        {
+            var titles = NextSteps.BuildNext(FreshStart()).Select(x => x.Title).ToList();
+            Assert.Equal("Build a pressurised, breathable room", titles[0]);
+            Assert.Equal("Plan a way to make oxygen", titles[1]);
+            Assert.Equal("Plan a water supply", titles[2]);
+            Assert.Equal("Build storm-proof solar panels", titles[3]);
+        }
+
+        [Fact]
+        public void Air_and_water_say_how_long_the_starting_supplies_last()
+        {
+            var b = NextSteps.BuildNext(FreshStart());
+            Assert.Contains("about 71 days left", b.Single(x => x.Title == "Plan a way to make oxygen").Why);
+            Assert.Contains("about 12 days left", b.Single(x => x.Title == "Plan a water supply").Why);   // 7 bars / 0.0005 / 1200
+        }
+
+        [Fact]
+        public void Air_and_water_are_not_suggested_once_the_base_makes_them()
+        {
+            var s = FreshStart();
+            s.DeviceTypes["StructureElectrolyzer"] = 1;
+            s.DeviceTypes["StructureWaterBottleFiller"] = 1;
+            var b = NextSteps.BuildNext(s);
+            Assert.DoesNotContain(b, x => x.Title.Contains("oxygen") || x.Title.Contains("water supply"));
+        }
+
+        [Fact]
+        public void Filtration_waits_until_co2_reaches_the_warning_level()
+        {
+            var s = FreshStart();
+            s.Rooms.Add(new RoomInfo { Id = 1, Cells = 20, PressureKPa = 80, O2KPa = 40, CO2KPa = 1.5f, TempK = 293 });
+            Assert.DoesNotContain(NextSteps.BuildNext(s), x => x.Title.Contains("Filtration"));
+            s.Rooms[0].CO2KPa = 3f;
+            var b = NextSteps.BuildNext(s);
+            var f = b.Single(x => x.Title == "Build a Filtration unit");
+            Assert.True(b.IndexOf(f) > b.FindIndex(x => x.Title == "Plan a water supply"));
+        }
+
         [Fact]
         public void Lists_are_capped()
         {

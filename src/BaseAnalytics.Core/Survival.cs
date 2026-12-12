@@ -57,6 +57,9 @@ namespace BaseAnalytics.Core
             return list;
         }
 
+        /// <summary>The suit uses about this much more oxygen than the lungs alone (measured in game: 1.6-2x).</summary>
+        public const float SuitUseFactor = 1.6f;
+
         Need Air(Snapshot s, int day)
         {
             var b = s.Body; var sup = s.Supplies;
@@ -74,10 +77,21 @@ namespace BaseAnalytics.Core
                 ? Invariant($" plus {sup.O2Tanks} portable tank{(sup.O2Tanks > 1 ? "s" : "")} (refill your suit tank from {(sup.O2Tanks > 1 ? "them" : "it")})")
                 : "";
             if (_lastO2Rate <= 0)
-                return new Need { Key = "air", Label = "Air", Status = "info", Value = inUse ? "measuring…" : Invariant($"{total:0} mol O2"),
-                    Detail = inUse
-                        ? "Checking how fast your suit uses its tank" + spare + ". Ready in about 30 seconds of play."
-                        : "Your suit tank" + spare + ". Close your helmet for half a minute and this shows how long it lasts." };
+            {
+                // Not measured yet (new session, or the helmet hasn't been closed): estimate from the lungs'
+                // rate times what the suit was measured to use on top of it, and say so.
+                var guess = b.O2MolPerSec * SuitUseFactor;
+                if (guess <= 0)
+                    return new Need { Key = "air", Label = "Air", Status = "info", Value = Invariant($"{total:0} mol O2"),
+                        Detail = "Your suit tank" + spare + ". Close your helmet for half a minute and this shows how long it lasts." };
+                var est = Timed("air", "Air", total / guess, day);
+                est.Value = "about " + est.Value;
+                est.Detail = "Your suit tank" + spare + ". " + (inUse
+                    ? "Estimated for now: measuring how fast your suit really uses it, ready in about 30 seconds of play."
+                    : "Estimated: close your helmet for half a minute to measure how fast your suit really uses it.");
+                if (!inUse && est.Status != "bad") est.Status = "ok";
+                return est;
+            }
             var secs = total / _lastO2Rate;
             var n = Timed("air", "Air", secs, day);
             n.Detail = inUse

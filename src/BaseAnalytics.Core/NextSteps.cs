@@ -247,9 +247,38 @@ namespace BaseAnalytics.Core
             var capacity = nets.Sum(p => p.CapacityJ);
             var nightMinutes = s.DayLengthSeconds / 2f / 60f;
 
+            // Order follows how players think about a new base: shelter first, then air and water,
+            // then power to run it all, then food. Filtration only once CO2 is actually a problem.
+            var day = s.DayLengthSeconds > 0 ? s.DayLengthSeconds : 1200f;
+
+            // Shelter.
+            if (habitats.Count == 0)
+                list.Add(S(95, "Atmosphere", "Build a pressurised, breathable room",
+                    "Shelter comes first: no room has breathable air yet. Seal a room, then fill it with oxygen and nitrogen so you can take your helmet off."));
+
+            // Air: anything that makes oxygen.
+            var makesO2 = CountLike(s, "Electroly") + CountLike(s, "IceCrusher") > 0;
+            if (!makesO2 && s.Player.Present && s.Body.Known)
+            {
+                var o2Rate = s.Body.O2MolPerSec * Survival.SuitUseFactor;
+                var airDays = o2Rate > 0 ? (Math.Max(0, s.Body.SuitO2Mol) + s.Supplies.O2Mol) / o2Rate / day : double.PositiveInfinity;
+                var left = double.IsInfinity(airDays) ? "" : Invariant($" (about {airDays:0} days left)");
+                list.Add(S(airDays < 10 ? 88 : 85, "Atmosphere", "Plan a way to make oxygen",
+                    "Your oxygen only comes from the tanks you started with" + left + ". Oxygen can be made from ice or water with the right machine: search the How-to tab when you're ready."));
+            }
+
+            // Water: anything that makes or refills drinking water.
+            var makesWater = CountLike(s, "IceCrusher") + CountLike(s, "WaterBottleFiller") + CountLike(s, "WaterPurifier") > 0;
+            if (!makesWater && s.Player.Present && s.Body.Known && s.Body.WaterBarsPerSec > 0)
+            {
+                var waterDays = (Math.Max(0, s.Player.Water) + s.Supplies.WaterBars) / s.Body.WaterBarsPerSec / day;
+                list.Add(S(waterDays < 10 ? 86 : 80, "Player", "Plan a water supply",
+                    Invariant($"Your drinking water is only what you started with (about {waterDays:0} days left). Ice melts into water, and machines can bottle it for you: search the How-to tab when you're ready.")));
+            }
+
             // Power: generation.
             if (solarPanels == 0 && (deficit || generated < baseDemand))
-                list.Add(S(90, "Power", "Build storm-proof solar panels",
+                list.Add(S(75, "Power", "Build storm-proof solar panels",
                     Invariant($"You have none, and all your generators together make {PowerDiagnosis.Watts(generated)}{Breakdown(generated, nets.Sum(p => p.WindW))} while the base uses {PowerDiagnosis.Watts(baseDemand)}. Solar refills your batteries every day for free. On Mars, dust storms damage exposed panels: use heavy (storm-resistant) panels or shelter them."), "solar"));
             else if (solarPanels == 0 && generated > 0)
                 list.Add(S(35, "Power", "Add solar panels", "Free daytime power that keeps your batteries topped up, and a backup if the other generators stop.", "solar"));
@@ -277,17 +306,12 @@ namespace BaseAnalytics.Core
                 list.Add(S(30, "Power", "Add a daylight sensor to aim your solar panels",
                     "Panels facing the sun make much more power. A daylight sensor plus a logic/IC10 setup can turn them automatically."));
 
-            // Air.
-            if (habitats.Count == 0)
-                list.Add(S(80, "Atmosphere", "Build a pressurised, breathable room",
-                    "No room has breathable air yet. Seal a room, then fill it with oxygen and nitrogen so you can take your helmet off."));
+            // Filtration: not an early priority. Only once CO2 reaches the warning level (or pollutants appear).
             var hasFilter = CountLike(s, "Filtration") > 0;
-            var stuffy = habitats.Where(r => r.CO2KPa > 1f || r.PollutantKPa > 0.1f).ToList();
+            var stuffy = habitats.Where(r => r.CO2KPa > 2f || r.PollutantKPa > 0.1f).ToList();
             if (!hasFilter && stuffy.Count > 0)
-                list.Add(S(75, "Atmosphere", "Build a Filtration unit",
-                    Invariant($"{string.Join(", ", stuffy.Take(3).Select(r => "Room #" + r.Id))} {(stuffy.Count == 1 ? "has" : "have")} CO2 or pollutants building up and nothing removes them."), "filtration"));
-            else if (!hasFilter && habitats.Count > 0)
-                list.Add(S(25, "Atmosphere", "Plan a Filtration unit", "Breathing slowly adds CO2. A filtration unit keeps your air clean automatically.", "filtration"));
+                list.Add(S(45, "Atmosphere", "Build a Filtration unit",
+                    Invariant($"{string.Join(", ", stuffy.Take(3).Select(r => "Room #" + r.Id))} {(stuffy.Count == 1 ? "has" : "have")} CO2 or pollutants building up and nothing removes them. Plants also eat CO2."), "filtration"));
 
             var uncomfortable = habitats.Any(r => r.TempK - K < 5f || r.TempK - K > 40f);
             var hasHvac = CountLike(s, "AirConditioner") + CountLike(s, "WallHeater") + CountLike(s, "WallCooler") > 0;
