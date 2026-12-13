@@ -7,6 +7,8 @@ namespace BaseAnalytics.Core
 {
     public sealed class Suggestion
     {
+        /// <summary>Stable id for Fix now items (the alert kind, e.g. "airlock.stalled"); the title's numbers change, this doesn't.</summary>
+        public string Key = "";
         public string Title = "";
         public string Why = "";
         public string Category = "";
@@ -44,6 +46,7 @@ namespace BaseAnalytics.Core
                 var list = group.ToList();
                 var sug = FixFor(group.Key, list, s);
                 if (sug == null) continue;
+                sug.Key = group.Key;
                 var placed = list.Where(x => x.HasPos).ToList();
                 if (placed.Count > 0) { sug.HasPos = true; sug.Pos = placed[0].Pos; sug.Places = placed.Count; }
                 result.Add(sug);
@@ -147,6 +150,11 @@ namespace BaseAnalytics.Core
                     return S(35, "Plants", Invariant($"Replant {Plural(n, "a dead plant", "dead plants")}"), "Clear the tray and plant a new seed.");
                 case "plant.stress":
                     return PlantFix(list, s);
+                case "airlock.stalled":
+                    // You may be standing in it with the outside door shut.
+                    return S(84, "Atmosphere", a.Title, a.Hint);
+                case "airlock.power":
+                    return S(60, "Atmosphere", a.Title, a.Hint);
                 case "weather.running":
                 case "weather.scheduled":
                     return S(kind == "weather.running" ? 70 : 30, "Weather", a.Title, a.Hint);

@@ -37,6 +37,8 @@ namespace BaseAnalytics.Core
         public SupplyInfo Supplies = new SupplyInfo();
         public List<PlantInfo> Plants = new List<PlantInfo>();
         public WeatherInfo Weather = new WeatherInfo();
+        /// <summary>Airlock consoles (Airlock Control and Advanced Airlock boards), with their vents and supply pipes.</summary>
+        public List<AirlockInfo> Airlocks = new List<AirlockInfo>();
 
         /// <summary>Errors met while reading the game (kept short), for diagnostics.</summary>
         public List<string> ReadErrors = new List<string>();
@@ -269,6 +271,54 @@ namespace BaseAnalytics.Core
         public bool Dead;
         public int EfficiencyPercent;
         public List<string> Problems = new List<string>();
+    }
+
+    /// <summary>
+    /// One airlock console. To pressurize, the game turns its vents to Outward and they push gas from their
+    /// pipe into the airlock until its gas sensors read 99% of the target (one atmosphere, or the Advanced
+    /// board's setting). Each tick a vent moves at most what its pipe holds, so a nearly empty pipe stalls it.
+    /// </summary>
+    public sealed class AirlockInfo
+    {
+        public long Id;
+        public string Name = "";
+        public bool Labeled;
+        public Vec3 Pos;
+        /// <summary>The board's state: Pressurizing, Pressurized, Depressurizing, Depressurized, Disabled (Advanced: ...Internal / ...External).</summary>
+        public string State = "";
+        public bool Advanced;
+        /// <summary>Average of its gas sensors, kPa.</summary>
+        public float PressureKPa;
+        /// <summary>Pressure it fills to, kPa (the game stops at 99% of it).</summary>
+        public float TargetKPa = 101.325f;
+        public int Sensors;
+        public int Doors;
+        public bool DoorOpen;
+        /// <summary>The airlock's own room, measured with both doors shut (0 = not known yet).</summary>
+        public long RoomId;
+        public float VolumeL;
+        public float AirTempK;
+        public List<AirlockVent> Vents = new List<AirlockVent>();
+        /// <summary>While pressurizing: seconds since the pressure last rose by 1 kPa (0 otherwise).</summary>
+        public float StuckSeconds;
+
+        public bool Pressurizing => State.StartsWith("Pressurizing", System.StringComparison.Ordinal);
+    }
+
+    public sealed class AirlockVent
+    {
+        public long Id;
+        public string Name = "";
+        public Vec3 Pos;
+        public bool On, Powered;
+        public bool Outward;
+        /// <summary>True for the vents that fill the airlock (all of them, or the chosen side on an Advanced board).</summary>
+        public bool Fills = true;
+        /// <summary>The game's flow light: Max, Idle, OutwardsLimited, OutwardsVeryLimited, ... ("None" when off).</summary>
+        public string Flow = "";
+        /// <summary>The pipe network behind the vent (0 = not connected).</summary>
+        public long PipeId;
+        public float PipeKPa, PipeVolumeL, PipeTempK;
     }
 
     public sealed class WeatherInfo

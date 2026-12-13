@@ -55,6 +55,7 @@ namespace BaseAnalytics.Core
             WeatherRules(snap, candidates);
             PlayerRules(snap, candidates);
             PlantRules(snap, candidates);
+            AirlockRules(snap, candidates);
 
             var raised = new List<Alert>();
             var seen = new HashSet<string>();
@@ -299,6 +300,15 @@ namespace BaseAnalytics.Core
                     Add(list, $"device.error.{d.Id}", Severity.Warning, "Devices", $"{name} shows an error",
                         d.Powered ? "Its error light is on: usually blocked input/output, wrong settings or a missing part." : "Its error light is on and it has no power.", d.Pos);
             }
+        }
+
+        // ---------------------------------------------------------------- airlocks
+
+        void AirlockRules(Snapshot snap, List<Candidate> list)
+        {
+            foreach (var a in snap.Airlocks)
+                foreach (var (key, sev, title, hint) in AirlockCheck.Alerts(a))
+                    Add(list, $"airlock.{key}.{a.Id}", sev, "Atmosphere", title, hint, a.Pos);
         }
 
         // ---------------------------------------------------------------- weather

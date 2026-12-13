@@ -29,6 +29,14 @@
   .cat { display: flex; justify-content: space-between; gap: 8px; }
   .bar { height: 4px; background: var(--panel2); border-radius: 2px; margin-top: 2px; overflow: hidden; }
   .bar > i { display: block; height: 100%; }
+  .buffer { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+  .buf { background: var(--panel2); border-radius: 8px; padding: 12px 14px; }
+  .buf .cap { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .buf .big { font-size: 26px; font-weight: 700; margin: 2px 0 4px; }
+  .buf .sub2 { color: var(--muted); font-size: 12px; }
+  .buf .meter { height: 10px; background: var(--bg); border-radius: 5px; overflow: hidden; margin: 8px 0 6px; }
+  .buf .meter > i { display: block; height: 100%; border-radius: 5px; transition: width .4s; }
+  .buf b.good { color: var(--good); } .buf b.warn { color: var(--warn); } .buf b.bad { color: var(--bad); }
   .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; }
   .kv span:nth-child(odd) { color: var(--muted); }
   .alerts { display: flex; flex-direction: column; gap: 8px; max-height: 430px; overflow: auto; }
@@ -36,6 +44,11 @@
   .alert.critical { border-color: var(--bad); } .alert.warning { border-color: var(--warn); }
   .alert .t { font-weight: 600; } .alert .h { color: var(--muted); font-size: 12px; margin-top: 2px; }
   .alert .m { color: var(--muted); font-size: 11px; float: right; }
+  .alert .act { font-size: 12px; margin-top: 3px; }
+  .alert.critical .act { color: var(--bad); } .alert.warning .act { color: var(--warn); }
+  .fixBtn { background: none; border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px; margin-top: 5px; cursor: pointer; font-size: 12px; color: var(--text); }
+  .fixBtn:hover { background: #16304d; border-color: #24476d; }
+  .fixText { color: var(--text); font-size: 12px; margin-top: 5px; padding: 6px 8px; background: var(--panel); border-radius: 6px; white-space: normal; max-width: 520px; }
   .empty { color: var(--good); padding: 10px 0; }
   table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   th { text-align: left; color: var(--muted); font-weight: 600; padding: 4px 8px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
@@ -158,6 +171,18 @@
   <section class="card span8 live" data-tab="overview">
     <h2>Alerts <span class="pill" id="alertCount">0</span></h2>
     <div class="alerts" id="alerts"></div>
+  </section>
+
+  <section class="card span12 live" data-tab="overview" id="airlockCard">
+    <h2>🚪 Airlocks</h2>
+    <div class="muted" style="font-size:12px;margin-bottom:6px">To pressurize, an airlock's vents push air from their supply pipe into it, so they need power and air in that pipe. "Air to fill it" is the highest pressure it can reach with the air in the pipe.</div>
+    <div class="scroll"><table id="airlockTable"></table></div>
+  </section>
+
+  <section class="card span12 live" data-tab="overview" id="powerBufferCard">
+    <h2>🔋 Battery &amp; solar</h2>
+    <div class="muted" style="font-size:12px;margin-bottom:8px">Your stored power across all battery networks, how fast it is filling or draining, and what your solar and wind are making right now. Watch the time-to-empty so a quiet generator never catches you in the dark.</div>
+    <div class="buffer" id="powerBuffer"></div>
   </section>
 
   <section class="card span12 live" data-tab="overview">
@@ -319,7 +344,7 @@ function render(s) {
   $("alerts").innerHTML = s.alerts.length ? s.alerts.map(a => `
     <div class="alert ${a.severity}">
       <span class="m">${esc(a.category)} · ${ago(w.simTime, a.raisedAt)}</span>
-      <div class="t">${esc(a.title)}</div><div class="h">${esc(a.hint)}</div>${a.where ? `<div><span class="where">📍 ${esc(a.where)}</span>${locBtn(a, a.title)}</div>` : ""}
+      <div class="t">${esc(a.title)}</div>${alertBody(a)}${a.where ? `<div><span class="where">📍 ${esc(a.where)}</span>${locBtn(a, a.title)}</div>` : ""}
     </div>`).join("") : `<div class="empty">No problems found. Everything looks healthy.</div>`;
 
   const p = s.player;
@@ -350,6 +375,7 @@ function render(s) {
     : `<div class="muted">Nothing yet.</div>`;
 
   renderNeeds(s);
+  renderPowerBuffer(s);
   renderPower(s);
   renderSteps($("fixNow"), s.fixNow, "Nothing to fix. Your base is healthy.", true);
   renderSteps($("buildNext"), s.buildNext, "No suggestions right now. Your base has the basics covered.", false);
@@ -380,6 +406,19 @@ function render(s) {
     { h: "Where", html: 1, v: r => `<span class="where">${esc(r.where)}</span>${locBtn(r, "Pipe network #" + r.id)}` },
   ], [...s.pipes].sort((a, b) => (b.burst - a.burst) || (b.stressed - a.stressed) || b.pressure - a.pressure), "No pipe networks.");
 
+  table($("airlockTable"), [
+    { h: "Airlock", v: r => r.name },
+    { h: "State", v: r => r.state || "-", cls: r => r.stalled ? "bad" : "" },
+    { h: "Pressure", num: 1, v: r => `${fmt(r.pressure)} of ${fmt(r.need)} kPa` },
+    { h: "Air to fill it", num: 1, v: r => r.noPipe ? "no pipe" : r.known ? `enough for ${fmt(r.reach)} kPa` : "measured when both doors are shut",
+      cls: r => r.noPipe || (r.known && !r.enough) ? (r.stalled ? "bad" : "warn") : r.known ? "good" : "muted" },
+    { h: "Vents", v: r => r.vents.length ? r.vents.filter(v => v.fills).map(v => `${v.name}${!v.powered ? " (no power)" : ""}${v.pipe ? ` · pipe #${v.pipe} ${fmt(v.pipePressure)} kPa` : " · no pipe"}`).join("; ") : "none linked",
+      cls: r => r.vents.some(v => v.fills && (!v.powered || !v.pipe)) ? "warn" : "" },
+    { h: "Status", html: 1, v: r => r.ok ? `<span class="good">OK</span>`
+        : `<span class="${r.stalled ? "bad" : "warn"}">${r.stalled ? "Not pressurizing" : r.noPower ? "No power" : "Needs fixing"}</span>${fixBtn("airlock." + r.id, r.fix)}` },
+    { h: "Where", html: 1, v: r => `<span class="where">${esc(r.where)}</span>${locBtn(r, r.name)}` },
+  ], [...(s.airlocks || [])].sort((a, b) => (a.ok - b.ok) || b.stalled - a.stalled), "No airlock consoles in your base.");
+
   table($("plantTable"), [
     { h: "Plant", v: r => r.name },
     { h: "Growth", num: 1, v: r => r.dead ? "dead" : r.mature ? "ready" : Math.round(r.maturity * 100) + "%", cls: r => r.dead ? "bad" : r.mature ? "good" : "" },
@@ -396,6 +435,29 @@ function render(s) {
   ], s.devices, `All ${w.devices} devices are fine.`);
 }
 
+// --- alerts: say it needs fixing, keep the answer behind a button --------
+// Red and orange alerts mean something should be done. The fix stays hidden until the player asks,
+// so they can work it out themselves first. Which fixes are open survives the page refreshing every few seconds.
+const openFixes = new Set();
+function fixBtn(key, text, extraHtml) {
+  if (!text && !extraHtml) return "";
+  const open = openFixes.has(key);
+  return `<div><button class="fixBtn" data-fix="${esc(key)}">${open ? "Hide the fix" : "🔧 Fix me"}</button></div>` +
+    (open ? `<div class="fixText">${esc(text || "")}${extraHtml ? `<div>${extraHtml}</div>` : ""}</div>` : "");
+}
+function alertBody(a) {
+  if (a.severity === "info") return `<div class="h">${esc(a.hint)}</div>`;
+  const msg = a.severity === "critical" ? "Needs fixing now: something here should be done right away." : "Needs fixing: something here should be done to solve this.";
+  return `<div class="act">${msg}</div>${fixBtn(a.key, a.hint)}`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-fix]");
+  if (!b) return;
+  const key = b.dataset.fix;
+  if (openFixes.has(key)) openFixes.delete(key); else openFixes.add(key);
+  if (lastState) render(lastState);
+});
+
 // --- next steps ---------------------------------------------------------
 function renderSteps(el, items, emptyText, isFix) {
   if (!items || !items.length) { el.innerHTML = `<li class="none"><span class="t">${esc(emptyText)}</span></li>`; return; }
@@ -403,7 +465,9 @@ function renderSteps(el, items, emptyText, isFix) {
     const cls = isFix ? (x.priority >= 80 ? "p-high" : x.priority >= 50 ? "p-mid" : "p-low") : "";
     const btn = helpButton(x.guideId);
     const where = x.where ? `<span><span class="where">📍 ${esc(x.where)}${x.places > 1 ? ` (first of ${x.places})` : ""}</span>${locBtn(x, x.title)}</span>` : "";
-    return `<li class="${cls}"><span class="t">${esc(x.title)}<span class="c">${esc(x.category)}</span></span><span class="w">${esc(x.why)}</span>${where}${btn}</li>`;
+    // Fix now: the reason is the answer, so it stays behind "Fix me" (with the guide button, if any).
+    const body = isFix ? fixBtn("fix:" + (x.key || x.title), x.why, btn) : `<span class="w">${esc(x.why)}</span>${btn}`;
+    return `<li class="${cls}"><span class="t">${esc(x.title)}<span class="c">${esc(x.category)}</span></span>${body}${where}</li>`;
   }).join("");
 }
 
@@ -462,6 +526,76 @@ async function openGuide(id) {
 
 // --- power diagnosis ----------------------------------------------------
 const statusRank = { shortage: 5, deficit: 4, "on batteries": 3, charging: 2, ok: 1, idle: 0 };
+function renderPowerBuffer(s) {
+  const el = $("powerBuffer");
+  const nets = s.power || [];
+  const sum = f => nets.reduce((a, n) => a + (f(n) || 0), 0);
+  const stored = sum(n => n.stored), capacity = sum(n => n.capacity);
+  const batteries = sum(n => n.batteries), rate = sum(n => n.rate);
+  const solar = sum(n => n.solar), panels = sum(n => n.solarPanels), stormProof = sum(n => n.stormProofPanels);
+  const wind = sum(n => n.wind), turbines = sum(n => n.windTurbines);
+
+  if (!batteries && !panels && !turbines) {
+    el.innerHTML = `<div class="muted">No batteries, solar or wind yet. A battery bank stores power so your base keeps running when a generator stops or the sun goes down — build one, then solar or wind panels to refill it for free.</div>`;
+    return;
+  }
+
+  const tiles = [];
+
+  // Battery charge
+  if (batteries) {
+    const r = capacity > 0 ? stored / capacity : 0, pct = Math.round(r * 100);
+    const cls = r < .2 ? "bad" : r < .5 ? "warn" : "good";
+    const col = cls === "bad" ? "var(--bad)" : cls === "warn" ? "var(--warn)" : "var(--good)";
+    tiles.push(`<div class="buf">
+      <div class="cap">Battery charge</div>
+      <div class="big"><b class="${cls}">${pct}%</b></div>
+      <div class="meter"><i style="width:${pct}%;background:${col}"></i></div>
+      <div class="sub2">${joules(stored)} of ${joules(capacity)} · ${batteries} batter${batteries > 1 ? "ies" : "y"}</div>
+    </div>`);
+  }
+
+  // Charge / drain flow
+  if (batteries) {
+    let big, sub;
+    if (rate > 1) {
+      const full = capacity > stored ? (capacity - stored) / rate / 60 : null;
+      big = `<b class="good">▲ +${watts(rate)}</b>`;
+      sub = full ? `Full in ${mins(full)}` : "Full";
+    } else if (rate < -1) {
+      const empty = stored / -rate / 60;
+      big = `<b class="${empty < 15 ? "bad" : "warn"}">▼ ${watts(-rate)}</b>`;
+      sub = `Empty in ${mins(empty)}`;
+    } else {
+      big = `<b>Steady</b>`;
+      sub = "Not charging or draining";
+    }
+    tiles.push(`<div class="buf"><div class="cap">Battery flow</div><div class="big">${big}</div><div class="sub2">${sub}</div></div>`);
+  }
+
+  // Solar
+  if (panels) {
+    const night = s.world && s.world.sunUp === false;
+    const cls = solar > 1 ? "good" : "";
+    tiles.push(`<div class="buf">
+      <div class="cap">Solar now</div>
+      <div class="big"><b class="${cls}">${watts(solar)}</b></div>
+      <div class="sub2">${panels} panel${panels > 1 ? "s" : ""}${stormProof ? ` · ${stormProof} storm-proof` : ""}${night && solar < 1 ? " · night, making nothing" : ""}</div>
+    </div>`);
+  }
+
+  // Wind
+  if (turbines) {
+    tiles.push(`<div class="buf">
+      <div class="cap">Wind now</div>
+      <div class="big"><b class="${wind > 1 ? "good" : ""}">${watts(wind)}</b></div>
+      <div class="sub2">${turbines} turbine${turbines > 1 ? "s" : ""}</div>
+    </div>`);
+  }
+
+  el.innerHTML = tiles.join("");
+}
+
 function renderPower(s) {
   const v = s.powerVerdict;
   const vEl = $("powerVerdict");

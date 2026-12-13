@@ -71,6 +71,27 @@ namespace BaseAnalytics.Core
             }
             w.EndArray();
 
+            w.Name("airlocks").BeginArray();
+            foreach (var a in s.Airlocks)
+            {
+                var r = AirlockCheck.Assess(a);
+                var ok = r.Ok;
+                w.BeginObject().Prop("id", a.Id).Prop("name", AirlockCheck.Name(a)).Prop("state", a.State).Prop("advanced", a.Advanced)
+                    .Prop("pressure", a.PressureKPa, 1).Prop("need", r.NeedKPa, 1).Prop("doorOpen", a.DoorOpen)
+                    .Prop("known", r.Known).Prop("supply", r.SupplyKPa, 1).Prop("reach", r.ReachKPa, 1)
+                    .Prop("enough", r.Enough).Prop("stalled", r.Stalled).Prop("noPipe", r.NoPipe).Prop("ok", ok)
+                    .Prop("noPower", r.NoPower.Count > 0).Prop("stuckSeconds", a.StuckSeconds, 0)
+                    .Prop("fix", ok ? "" : AirlockCheck.FixHint(a, r));
+                w.Name("vents").BeginArray();
+                foreach (var v in a.Vents)
+                    w.BeginObject().Prop("name", v.Name).Prop("fills", v.Fills).Prop("on", v.On).Prop("powered", v.Powered)
+                        .Prop("flow", v.Flow).Prop("pipe", v.PipeId).Prop("pipePressure", v.PipeKPa, 1).EndObject();
+                w.EndArray();
+                Pos(w, a.Pos, s.Player);
+                w.EndObject();
+            }
+            w.EndArray();
+
             var overall = PowerDiagnosis.Overall(s);
             w.Name("powerVerdict").BeginObject().Prop("status", PowerDiagnosis.StatusName(overall.Status)).Prop("text", overall.Text).EndObject();
 
@@ -85,7 +106,9 @@ namespace BaseAnalytics.Core
                     .Prop("capacity", p.CapacityJ, 0).Prop("rate", p.BatteryRateW, 0).Prop("devices", p.Devices)
                     .Prop("minutesLeft", minutes, 1)
                     .Prop("status", PowerDiagnosis.StatusName(verdict.Status)).Prop("verdict", verdict.Text).Prop("name", PowerDiagnosis.NetName(p))
-                    .Prop("cableLimit", p.CableLimitW, 0).Prop("load", p.LoadW, 0);
+                    .Prop("cableLimit", p.CableLimitW, 0).Prop("load", p.LoadW, 0)
+                    .Prop("solarPanels", p.SolarPanels).Prop("stormProofPanels", p.StormProofPanels)
+                    .Prop("wind", p.WindW, 0).Prop("windTurbines", p.WindTurbines);
                 PowerDevices(w, "generators", p.Generators, s);
                 PowerDevices(w, "consumers", p.Consumers, s);
                 w.Name("batteryUnits").BeginArray();
@@ -213,7 +236,7 @@ namespace BaseAnalytics.Core
             w.Name(name).BeginArray();
             foreach (var x in list)
             {
-                w.BeginObject().Prop("title", x.Title).Prop("why", x.Why).Prop("category", x.Category).Prop("priority", x.Priority).Prop("guideId", x.GuideId ?? "");
+                w.BeginObject().Prop("key", x.Key ?? "").Prop("title", x.Title).Prop("why", x.Why).Prop("category", x.Category).Prop("priority", x.Priority).Prop("guideId", x.GuideId ?? "");
                 if (x.HasPos) { Pos(w, x.Pos, s.Player); w.Prop("places", x.Places); }
                 w.EndObject();
             }

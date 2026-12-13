@@ -194,12 +194,13 @@ namespace BaseAnalytics
             }
             else
             {
-                GUILayout.Label($"<b>Fix now</b>  <color=#8b97a8>({st.Alerts.Count} alert{(st.Alerts.Count == 1 ? "" : "s")})</color>", _text);
+                GUILayout.Label($"<b>Fix now</b>  <color=#8b97a8>({st.Alerts.Count} alert{(st.Alerts.Count == 1 ? "" : "s")}{(Plugin.WebEnabled.Value ? " · stuck? \"Fix me\" on the dashboard" : "")})</color>", _text);
                 for (var i = 0; i < st.FixNow.Count && i < MaxPanelFix; i++)
                 {
                     var f = st.FixNow[i];
                     GUILayout.Label($"<color={PriorityColor(f.Priority)}>{i + 1}.</color> {f.Title}", _text);
-                    GUILayout.Label(f.Why, _hint);
+                    // The reason is the answer: it stays behind the dashboard's "Fix me" button (no spoilers).
+                    if (!Plugin.WebEnabled.Value) GUILayout.Label(f.Why, _hint);
                     if (f.HasPos)
                         GUILayout.Label($"<color=#4fc3f7>where:</color> {Where.Describe(f.Pos, s.Player)}{(f.Places > 1 ? $" (first of {f.Places})" : "")}", _small);
                 }
@@ -266,7 +267,10 @@ namespace BaseAnalytics
                 var style = a.Severity == Severity.Critical ? _toastCrit : a.Severity == Severity.Warning ? _toastWarn : _toastInfo;
                 GUILayout.BeginArea(new Rect(Screen.width - w - 16f, y, w, h), style);
                 GUILayout.Label($"<b>{a.Title}</b>", _text);
-                GUILayout.Label(a.Hint, _hint);
+                // Red and orange: say it needs fixing, but keep the answer for the dashboard's "Fix me" button.
+                GUILayout.Label(a.Severity == Severity.Info || !Plugin.WebEnabled.Value ? a.Hint
+                    : a.Severity == Severity.Critical ? "Needs fixing now. Stuck? \"Fix me\" on the dashboard."
+                    : "Needs fixing. Stuck? \"Fix me\" on the dashboard.", _hint);
                 GUILayout.EndArea();
                 y -= gap;
             }
