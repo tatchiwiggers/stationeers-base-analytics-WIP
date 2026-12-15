@@ -7,9 +7,16 @@ using UnityEngine;
 
 namespace BaseAnalytics
 {
-    /// <summary>In-game panel (hotkey, default F8) and alert pop-ups. Read-only: never takes mouse or keyboard focus.</summary>
-    public class Overlay : MonoBehaviour
+    /// <summary>
+    /// In-game dashboard panel (hotkey, default F8), tabbed and clickable, plus alert pop-ups.
+    /// While the panel is open it registers as a MouseModeController modal (like Stationpedia or the
+    /// IC editor), so the game frees the cursor and the tabs are clickable; closing it restores play.
+    /// </summary>
+    public class Overlay : MonoBehaviour, IModal
     {
+        // IModal: tell the game to free the mouse cursor while the dashboard is open.
+        public bool UnlockCursor => true;
+
         const int MaxPanelFix = 5;
         const int MaxPanelBuild = 3;
 
@@ -18,12 +25,15 @@ namespace BaseAnalytics
         const float K = 273.15f;
 
         bool _visible;
+        bool _modalActive;
+        int _tab;
+        static readonly string[] TabNames = { "Overview", "Power", "Life support", "Diagnostics" };
         bool _wasInWorld;
         long _lastSeq;
         readonly List<(Alert alert, float until)> _toasts = new List<(Alert, float)>();
 
-        GUIStyle _box, _title, _text, _small, _hint, _grade, _toastCrit, _toastWarn, _toastInfo, _marker;
-        Texture2D _bg, _bgCrit, _bgWarn, _bgInfo;
+        GUIStyle _box, _title, _text, _small, _hint, _grade, _toastCrit, _toastWarn, _toastInfo, _marker, _tabOn, _tabOff, _section;
+        Texture2D _bg, _bgCrit, _bgWarn, _bgInfo, _line, _tabBg;
 
         static bool InWorld
         {
@@ -43,6 +53,7 @@ namespace BaseAnalytics
                 Collector.RequestReset();
                 _toasts.Clear();
                 _lastSeq = 0;
+                SetModal(false);   // leaving the world: hand the cursor back
             }
             _wasInWorld = inWorld;
             if (!inWorld) return;
@@ -51,6 +62,12 @@ namespace BaseAnalytics
             var typing = (KeyManager.InputState & KeyInputState.Typing) != 0;
             if (!typing && Plugin.PanelKey != null && Plugin.PanelKey.Value.IsDown())
                 _visible = !_visible;
+            // F9 cycles tabs from the keyboard; tabs are also clickable (see SetModal below).
+            if (_visible && !typing && Plugin.TabKey != null && Plugin.TabKey.Value.IsDown())
+                _tab = (_tab + 1) % TabNames.Length;
+
+            // Open panel => register a modal so the game frees the cursor (tabs become clickable).
+            SetModal(_visible);
 
             var st = Shared.Latest;
             if (st != null && st.Sequence != _lastSeq)
@@ -70,6 +87,23 @@ namespace BaseAnalytics
             while (_toasts.Count > MaxToasts) _toasts.RemoveAt(0);
         }
 
+        /// <summary>Register/unregister as a MouseModeController modal so the game frees/relocks the cursor.</summary>
+        void SetModal(bool on)
+        {
+            if (on == _modalActive) return;
+            try
+            {
+                if (on) MouseModeController.AddModal(this);
+                else MouseModeController.RemoveModal(this);
+                _modalActive = on;
+            }
+            catch (Exception e)
+            {
+                // Never let a cursor hiccup break the panel; just leave the flag as-is.
+                Debug.LogWarning("[BaseAnalytics] mouse mode toggle failed: " + e.Message);
+            }
+        }
+
         void InitStyles()
         {
             if (_box != null) return;
@@ -77,17 +111,26 @@ namespace BaseAnalytics
             _bgCrit = Solid(new Color(0.45f, 0.08f, 0.08f, 0.92f));
             _bgWarn = Solid(new Color(0.42f, 0.30f, 0.05f, 0.92f));
             _bgInfo = Solid(new Color(0.10f, 0.22f, 0.38f, 0.92f));
-            _box = new GUIStyle(GUI.skin.box) { padding = new RectOffset(10, 10, 8, 8), alignment = TextAnchor.UpperLeft };
+            _line = Solid(new Color(1f, 1f, 1f, 0.12f));
+            _tabBg = Solid(new Color(1f, 1f, 1f, 0.09f));
+            _box = new GUIStyle(GUI.skin.box) { padding = new RectOffset(18, 18, 16, 16), alignment = TextAnchor.UpperLeft };
             _box.normal.background = _bg;
-            _title = new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Bold, richText = true };
+            _title = new GUIStyle(GUI.skin.label) { fontSize = 17, fontStyle = FontStyle.Bold, richText = true };
             _title.normal.textColor = Color.white;
-            _text = new GUIStyle(GUI.skin.label) { fontSize = 13, richText = true, wordWrap = true };
+            // Vertical margins on every line give the panel breathing room (fixes the "cramped" look).
+            _text = new GUIStyle(GUI.skin.label) { fontSize = 14, richText = true, wordWrap = true, margin = new RectOffset(0, 0, 3, 3) };
             _text.normal.textColor = new Color(0.9f, 0.92f, 0.95f);
-            _small = new GUIStyle(_text) { fontSize = 11 };
-            _small.normal.textColor = new Color(0.7f, 0.75f, 0.8f);
-            _hint = new GUIStyle(_text) { fontSize = 11, fontStyle = FontStyle.Italic };
+            _small = new GUIStyle(_text) { fontSize = 12, margin = new RectOffset(0, 0, 2, 2) };
+            _small.normal.textColor = new Color(0.72f, 0.77f, 0.82f);
+            _hint = new GUIStyle(_text) { fontSize = 12, fontStyle = FontStyle.Italic, margin = new RectOffset(0, 0, 2, 4) };
             _hint.normal.textColor = new Color(0.8f, 0.82f, 0.86f);
-            _grade = new GUIStyle(_title) { fontSize = 26, alignment = TextAnchor.MiddleRight };
+            _section = new GUIStyle(_text) { fontSize = 11, fontStyle = FontStyle.Bold, margin = new RectOffset(0, 0, 2, 4) };
+            _section.normal.textColor = new Color(0.55f, 0.62f, 0.72f);
+            _grade = new GUIStyle(_title) { fontSize = 28, alignment = TextAnchor.MiddleRight };
+            _tabOn = new GUIStyle(GUI.skin.label) { fontSize = 13, fontStyle = FontStyle.Bold, richText = true, alignment = TextAnchor.MiddleCenter, padding = new RectOffset(12, 12, 6, 6) };
+            _tabOn.normal.textColor = Color.white; _tabOn.normal.background = _tabBg;
+            _tabOff = new GUIStyle(_tabOn) { fontStyle = FontStyle.Normal };
+            _tabOff.normal.textColor = new Color(0.6f, 0.66f, 0.74f); _tabOff.normal.background = null;
             _toastCrit = new GUIStyle(_box); _toastCrit.normal.background = _bgCrit;
             _toastWarn = new GUIStyle(_box); _toastWarn.normal.background = _bgWarn;
             _toastInfo = new GUIStyle(_box); _toastInfo.normal.background = _bgInfo;
@@ -119,7 +162,7 @@ namespace BaseAnalytics
 
         void DrawPanel(BaseState st)
         {
-            const float w = 430f;
+            const float w = 480f;
             var x = Screen.width - w - 16f;
             GUILayout.BeginArea(new Rect(x, 16f, w, Screen.height - 32f));
             GUILayout.BeginVertical(_box);
@@ -143,8 +186,51 @@ namespace BaseAnalytics
             GUILayout.FlexibleSpace();
             GUILayout.Label($"<color={ScoreColor(st.Score)}>{st.Score} {st.Grade}</color>", _grade, GUILayout.Width(110));
             GUILayout.EndHorizontal();
+            Divider();
 
-            // Summary lines.
+            DrawTabBar();
+            switch (_tab)
+            {
+                case 1: DrawPower(s); break;
+                case 2: DrawLife(st, s); break;
+                case 3: DrawDiagnostics(st, s); break;
+                default: DrawOverview(st, s); break;
+            }
+
+            GUILayout.FlexibleSpace();
+            var web = Plugin.WebEnabled.Value ? $" · web http://localhost:{Plugin.WebPort.Value}/" : "";
+            GUILayout.Label($"<color=#8b97a8>click or {Plugin.TabKey.Value} = tabs · {Plugin.PanelKey.Value} closes{web}</color>", _small);
+
+            GUILayout.EndVertical();
+            GUILayout.EndArea();
+        }
+
+        void DrawTabBar()
+        {
+            GUILayout.BeginHorizontal();
+            for (var i = 0; i < TabNames.Length; i++)
+            {
+                if (GUILayout.Button(i == _tab ? $"▸ {TabNames[i]}" : TabNames[i],
+                        i == _tab ? _tabOn : _tabOff, GUILayout.ExpandWidth(false)))
+                    _tab = i;
+                GUILayout.Space(6);
+            }
+            GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
+            Divider();
+        }
+
+        /// <summary>A thin full-width separator line with space above and below.</summary>
+        void Divider()
+        {
+            GUILayout.Space(6);
+            var r = GUILayoutUtility.GetRect(1f, 1f, GUILayout.ExpandWidth(true));
+            GUI.DrawTexture(r, _line);
+            GUILayout.Space(8);
+        }
+
+        void DrawOverview(BaseState st, Snapshot s)
+        {
             float used = 0, generated = 0, stored = 0, cap = 0, rate = 0;
             foreach (var p in s.Power) { used += p.UsedW; generated += p.GeneratedW; stored += p.StoredJ; cap += p.CapacityJ; rate += p.BatteryRateW; }
             var batt = cap > 0 ? $" · batteries {stored / cap * 100:0}%{(rate < -1 ? $" (empty in {AlertEngine.FormatMinutes(stored / -rate / 60f)})" : rate > 1 ? " charging" : "")}" : "";
@@ -187,7 +273,7 @@ namespace BaseAnalytics
             if (s.Weather.Scheduled || s.Weather.Running)
                 GUILayout.Label($"<b>Weather</b>  {s.Weather.State}{(s.Weather.Running ? "" : $" in {AlertEngine.FormatMinutes(s.Weather.SecondsUntil / 60f)}")}", _text);
 
-            GUILayout.Space(6);
+            Divider();
             if (st.FixNow.Count == 0)
             {
                 GUILayout.Label("<color=#5ee38b><b>Fix now:</b> nothing, all good.</color>", _text);
@@ -212,11 +298,89 @@ namespace BaseAnalytics
                 for (var i = 0; i < st.BuildNext.Count && i < MaxPanelBuild; i++)
                     GUILayout.Label($"<color=#7fb8ff>+</color> {st.BuildNext[i].Title}", _text);
             }
-            if (Plugin.WebEnabled.Value)
-                GUILayout.Label($"Dashboard: http://localhost:{Plugin.WebPort.Value}/   ·   {Plugin.PanelKey.Value} closes", _small);
+        }
 
-            GUILayout.EndVertical();
-            GUILayout.EndArea();
+        void DrawPower(Snapshot s)
+        {
+            if (s.Power.Count == 0)
+            {
+                GUILayout.Label("No powered networks yet. Build a generator (or solar + a battery) to start.", _text);
+                return;
+            }
+            var shown = 0;
+            foreach (var p in s.Power)
+            {
+                if (shown++ >= 4) { GUILayout.Label($"<color=#8b97a8>+{s.Power.Count - 4} more network(s) on the web dashboard</color>", _small); break; }
+                var v = PowerDiagnosis.Diagnose(p, s);
+                var col = v.Status == PowerStatus.Shortage ? "#ff6b6b"
+                    : v.Status == PowerStatus.Deficit ? "#ff9a4d"
+                    : v.Status == PowerStatus.OnBatteries ? "#ffc04d" : "#5ee38b";
+                GUILayout.Label($"<b>{PowerDiagnosis.NetName(p)}</b>", _text);
+                var life = p.BatteryRateW < -1 ? $" · empty in {AlertEngine.FormatMinutes(p.StoredJ / -p.BatteryRateW / 60f)}"
+                    : p.BatteryRateW > 1 ? " · charging" : "";
+                var battpct = p.CapacityJ > 0 ? $"{p.StoredRatio * 100:0}%" : "none";
+                GUILayout.Label($"  {Watts(p.UsedW)} used · {Watts(p.GeneratedW)} generated · batt {battpct}{life}", _small);
+                if (p.SolarPanels > 0)
+                    GUILayout.Label($"  solar {p.SolarPanels} panel(s), {p.StormProofPanels} storm-proof · {Watts(p.SolarW)} now", _small);
+                if (p.CableLimitW > 0)
+                {
+                    var ccol = p.CableUse >= 0.95f ? "#ff6b6b" : p.CableUse >= 0.8f ? "#ffc04d" : "#8b97a8";
+                    GUILayout.Label($"  <color={ccol}>cables at {p.CableUse * 100:0}% of limit</color>", _small);
+                }
+                GUILayout.Label($"  <color={col}>{v.Text}</color>", _hint);
+                GUILayout.Space(3);
+            }
+        }
+
+        void DrawLife(BaseState st, Snapshot s)
+        {
+            if (s.Rooms.Count == 0)
+            {
+                GUILayout.Label("No sealed rooms yet. Seal a room and pressurise it to make it breathable.", _text);
+            }
+            else
+            {
+                GUILayout.Label($"<b>Rooms</b>  ({s.Rooms.Count})", _text);
+                var shown = 0;
+                foreach (var r in s.Rooms)
+                {
+                    if (shown++ >= 6) { GUILayout.Label($"<color=#8b97a8>+{s.Rooms.Count - 6} more on the web dashboard</color>", _small); break; }
+                    var o2pct = r.PressureKPa > 0 ? r.O2KPa / r.PressureKPa * 100 : 0;
+                    var col = r.Fire ? "#ff6b6b" : r.IsHabitat ? "#5ee38b" : "#ffc04d";
+                    GUILayout.Label($"  <color={col}>•</color> {r.PressureKPa:0} kPa · O2 {o2pct:0}% · CO2 {r.CO2KPa:0.0} kPa · {r.TempK - K:0} °C{(r.Fire ? "  <color=#ff6b6b>FIRE</color>" : "")}", _small);
+                }
+            }
+
+            int stressed = 0, burst = 0;
+            foreach (var n in s.Pipes) { stressed += n.Stressed; burst += n.Burst; }
+            GUILayout.Label($"<b>Pipes</b>  {s.Pipes.Count} network(s) · {stressed} strained · {burst} burst", _text);
+            GUILayout.Label($"<b>Plants</b>  {s.Plants.Count} growing", _text);
+
+            var bad = new List<string>(); var badCount = 0;
+            foreach (var d in s.Devices) if (d.Error || d.Broken) { badCount++; if (bad.Count < 5) bad.Add(d.Name); }
+            if (badCount == 0) GUILayout.Label("<b>Devices</b>  <color=#5ee38b>all healthy</color>", _text);
+            else GUILayout.Label($"<b>Devices</b>  <color=#ff9a4d>{badCount} need attention</color>: {string.Join(", ", bad)}", _text);
+        }
+
+        void DrawDiagnostics(BaseState st, Snapshot s)
+        {
+            var checks = Diagnostics.Run(s, st.Alerts);
+            if (checks.Count == 0) { GUILayout.Label("No checks to run yet.", _text); return; }
+            string group = null; var shown = 0;
+            foreach (var c in checks)
+            {
+                if (shown++ >= 16) { GUILayout.Label($"<color=#8b97a8>+{checks.Count - 16} more in the web Diagnostics tab</color>", _small); break; }
+                if (c.Group != group) { group = c.Group; GUILayout.Label($"<b>{group}</b>", _text); }
+                string g, col;
+                switch (c.Status)
+                {
+                    case CheckStatus.Fail: g = "✖"; col = "#ff6b6b"; break;
+                    case CheckStatus.Warn: g = "▲"; col = "#ffc04d"; break;
+                    case CheckStatus.Pass: g = "✔"; col = "#5ee38b"; break;
+                    default: g = "•"; col = "#7fb8ff"; break;
+                }
+                GUILayout.Label($"  <color={col}>{g}</color> {c.Title}", _small);
+            }
         }
 
         /// <summary>
@@ -286,6 +450,7 @@ namespace BaseAnalytics
 
         void OnDestroy()
         {
+            SetModal(false);
             WebServer.Stop();
         }
     }
