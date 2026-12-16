@@ -62,9 +62,11 @@ namespace BaseAnalytics
             var typing = (KeyManager.InputState & KeyInputState.Typing) != 0;
             if (!typing && Plugin.PanelKey != null && Plugin.PanelKey.Value.IsDown())
                 _visible = !_visible;
-            // F9 cycles tabs from the keyboard; tabs are also clickable (see SetModal below).
+            // F9 steps forward, F7 steps back; tabs are also clickable (see SetModal below).
             if (_visible && !typing && Plugin.TabKey != null && Plugin.TabKey.Value.IsDown())
                 _tab = (_tab + 1) % TabNames.Length;
+            if (_visible && !typing && Plugin.TabBackKey != null && Plugin.TabBackKey.Value.IsDown())
+                _tab = (_tab + TabNames.Length - 1) % TabNames.Length;
 
             // Open panel => register a modal so the game frees the cursor (tabs become clickable).
             SetModal(_visible);
@@ -199,7 +201,7 @@ namespace BaseAnalytics
 
             GUILayout.FlexibleSpace();
             var web = Plugin.WebEnabled.Value ? $" · web http://localhost:{Plugin.WebPort.Value}/" : "";
-            GUILayout.Label($"<color=#8b97a8>click or {Plugin.TabKey.Value} = tabs · {Plugin.PanelKey.Value} closes{web}</color>", _small);
+            GUILayout.Label($"<color=#8b97a8>click or {Plugin.TabBackKey.Value}/{Plugin.TabKey.Value} = tabs · {Plugin.PanelKey.Value} closes{web}</color>", _small);
 
             GUILayout.EndVertical();
             GUILayout.EndArea();
