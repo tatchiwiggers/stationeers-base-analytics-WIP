@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Text.Json;
 using BaseAnalytics.Core;
 using Xunit;
 
@@ -95,6 +96,23 @@ namespace BaseAnalytics.Tests
             var v = PowerDiagnosis.Diagnose(s.Power[0], s);
             Assert.Equal(PowerStatus.Ok, v.Status);
             Assert.Equal("OK: generators make 1.5 kW, devices use 900 W.", v.Text);
+        }
+
+        [Fact]
+        public void State_json_exposes_solar_and_wind_counts_for_the_buffer_card()
+        {
+            var s = new Snapshot { SunUp = true };
+            s.Power.Add(new PowerNetInfo
+            {
+                Id = 1, Devices = 4, SolarW = 1800, SolarPanels = 4, StormProofPanels = 2,
+                WindW = 500, WindTurbines = 1,
+            });
+            using var doc = JsonDocument.Parse(StateJson.State(new BaseState { Snapshot = s }, "test"));
+            var net = doc.RootElement.GetProperty("power").EnumerateArray().First();
+            Assert.Equal(4, net.GetProperty("solarPanels").GetInt32());
+            Assert.Equal(2, net.GetProperty("stormProofPanels").GetInt32());
+            Assert.Equal(500, net.GetProperty("wind").GetDouble());
+            Assert.Equal(1, net.GetProperty("windTurbines").GetInt32());
         }
     }
 }

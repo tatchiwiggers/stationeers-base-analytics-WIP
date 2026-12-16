@@ -8,6 +8,7 @@ using Assets.Scripts.Objects;
 using Assets.Scripts.Objects.Electrical;
 using Assets.Scripts.Objects.Entities;
 using Assets.Scripts.Objects.Items;
+using Assets.Scripts.Objects.Motherboards;
 using Assets.Scripts.Objects.Pipes;
 using Assets.Scripts.Serialization;
 using BaseAnalytics.Core;
@@ -116,6 +117,7 @@ namespace BaseAnalytics
             Section(s, "supplies", () => ReadSupplies(s));
             Section(s, "plants", () => ReadPlants(s));
             Section(s, "weather", () => ReadWeather(s));
+            Section(s, "airlocks", () => ReadAirlocks(s));
             return s;
         }
 
@@ -594,10 +596,103 @@ namespace BaseAnalytics
             }
         }
 
+        /// <summary>The airlock's room the last time both doors were shut: (room id, volume L). An open door merges it with the base or the outside.</summary>
+        static readonly Dictionary<long, (long room, float volume)> _airlockRoom = new Dictionary<long, (long, float)>();
+        /// <summary>While pressurizing: when the pressure last rose, and to what.</summary>
+        static readonly Dictionary<long, (double t, float p)> _airlockProgress = new Dictionary<long, (double, float)>();
+
+        /// <summary>
+        /// Airlock consoles with their vents. Read only: never calls IsOperable (it fires an event) or anything
+        /// that moves gas. Vent pipes come from DeviceOutput.ConnectedPipeNetwork, the room from the cell the vent faces.
+        /// </summary>
+        static void ReadAirlocks(Snapshot s)
+        {
+            var boards = new List<(Computer c, AirlockControlBase b)>();
+            Device.AllDevices.ForEach(d =>
+            {
+                if (d is Computer c && !c.IsBeingDestroyed && c.CurrentMotherboard is AirlockControlBase b && b.MasterMotherboard == null)
+                    boards.Add((c, b));
+            });
+            foreach (var (c, b) in boards)
+            {
+                var a = new AirlockInfo
+                {
+                    Id = c.ReferenceId,
+                    Name = SafeName(c),
+                    Labeled = IsLabeled(c),
+                    Pos = V(c.Position),
+                    State = b.GetStateString() ?? "",
+                    PressureKPa = F(b.AirPressure),
+                    TargetKPa = 101.325f,
+                };
+                IPoweredVent filler = null;
+                if (b is AdvancedAirlockControl adv)
+                {
+                    a.Advanced = true;
+                    var outside = adv.AirlockControlState == AdvancedAirlockState.PressurizingExternal;
+                    a.TargetKPa = F(outside ? adv.PressureExternal : adv.PressureInternal);
+                    filler = outside ? adv.ExteriorPoweredVent : adv.InteriorPoweredVent;
+                }
+                try { a.Sensors = b.GasSensors.Count; } catch { }
+                var ext = b.ExteriorAirlock;
+                var inn = b.InteriorAirlock;
+                if (ext != null) { a.Doors++; if (ext.IsOpen) a.DoorOpen = true; }
+                if (inn != null) { a.Doors++; if (inn.IsOpen) a.DoorOpen = true; }
+
+                List<IPoweredVent> vents;
+                try { vents = new List<IPoweredVent>(b.PoweredVents); } catch { vents = new List<IPoweredVent>(); }
+                Room room = null;
+                foreach (var pv in vents)
+                {
+                    if (!(pv is Device d) || d == null || d.IsBeingDestroyed) continue;
+                    var v = new AirlockVent
+                    {
+                        Id = d.ReferenceId,
+                        Name = SafeName(d),
+                        Pos = V(d.Position),
+                        On = d.OnOff,
+                        Powered = d.Powered,
+                        Outward = pv.VentDirection == VentDirection.Outward,
+                        Fills = !a.Advanced || pv == filler,
+                    };
+                    if (pv is global::Objects.Electrical.IFlowIndicator fi) v.Flow = fi.FlowIndicatorStatus.ToString();
+                    var net = (d as DeviceOutput)?.ConnectedPipeNetwork;
+                    var atmos = net?.Atmosphere;
+                    if (atmos != null)
+                    {
+                        v.PipeId = net.ReferenceId;
+                        v.PipeKPa = F(atmos.PressureGasses);
+                        v.PipeVolumeL = atmos.Volume.ToFloat();
+                        v.PipeTempK = atmos.Temperature.ToFloat();
+                    }
+                    if (room == null && v.Fills) room = AtmosphericsManager.Find(d.WorldGrid)?.Room;
+                    a.Vents.Add(v);
+                }
+
+                if (room != null && room.IsValid())
+                {
+                    a.AirTempK = room.Temperature.ToFloat();
+                    if (!a.DoorOpen) _airlockRoom[a.Id] = (room.RoomId, room.Volume.ToFloat());
+                }
+                if (_airlockRoom.TryGetValue(a.Id, out var known)) { a.RoomId = known.room; a.VolumeL = known.volume; }
+
+                // Is it getting anywhere? Restart the clock each time the pressure rises by 1 kPa.
+                if (a.Pressurizing)
+                {
+                    if (!_airlockProgress.TryGetValue(a.Id, out var mark) || a.PressureKPa > mark.p + 1f || s.SimTime < mark.t)
+                        _airlockProgress[a.Id] = mark = (s.SimTime, a.PressureKPa);
+                    a.StuckSeconds = (float)(s.SimTime - mark.t);
+                }
+                else _airlockProgress.Remove(a.Id);
+                s.Airlocks.Add(a);
+            }
+        }
+
         static void ReadWeather(Snapshot s)
         {
             var w = s.Weather;
             w.State = WeatherManager.WeatherState.ToString();
+            w.WorldHasWeather = WeatherManager.WorldHasWeather;
             w.Scheduled = WeatherManager.IsWeatherEventScheduled;
             w.Running = WeatherManager.IsWeatherEventRunning;
             if (w.Scheduled) w.SecondsUntil = WeatherManager.GetSecondsWhenNextWeatherEventIsActive();
