@@ -692,6 +692,7 @@ namespace BaseAnalytics
         {
             var w = s.Weather;
             w.State = WeatherManager.WeatherState.ToString();
+            w.WorldHasWeather = WeatherManager.WorldHasWeather;
             w.Scheduled = WeatherManager.IsWeatherEventScheduled;
             w.Running = WeatherManager.IsWeatherEventRunning;
             if (w.Scheduled) w.SecondsUntil = WeatherManager.GetSecondsWhenNextWeatherEventIsActive();

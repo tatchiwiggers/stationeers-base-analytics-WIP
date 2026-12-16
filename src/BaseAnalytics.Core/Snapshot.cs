@@ -324,6 +324,8 @@ namespace BaseAnalytics.Core
     public sealed class WeatherInfo
     {
         public string State = "None";
+        /// <summary>True on worlds that can have storms (Mars, Venus, Vulcan…); false on airless bodies (Moon, Mimas).</summary>
+        public bool WorldHasWeather;
         public bool Scheduled;
         public bool Running;
         /// <summary>Seconds until the event starts (negative once running).</summary>
