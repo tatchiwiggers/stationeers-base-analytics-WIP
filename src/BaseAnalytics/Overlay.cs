@@ -128,12 +128,13 @@ namespace BaseAnalytics
             _hint.normal.textColor = new Color(0.8f, 0.82f, 0.86f);
             _section = new GUIStyle(_text) { fontSize = 11, fontStyle = FontStyle.Bold, margin = new RectOffset(0, 0, 2, 4) };
             _section.normal.textColor = new Color(0.55f, 0.62f, 0.72f);
-            // Cards: a lighter inset box so each section reads as its own panel instead of a wall of text.
-            _cardBg = Solid(new Color(1f, 1f, 1f, 0.05f));
-            _card = new GUIStyle(GUI.skin.box) { padding = new RectOffset(12, 12, 9, 10), margin = new RectOffset(0, 0, 0, 0), alignment = TextAnchor.UpperLeft };
+            // Cards: an inset box with a visible outline so each section reads as its own panel
+            // instead of a wall of text. A 9-sliced bordered texture keeps a crisp 1px edge.
+            _cardBg = BorderTex(new Color(1f, 1f, 1f, 0.06f), new Color(0.52f, 0.66f, 0.86f, 0.33f));
+            _card = new GUIStyle(GUI.skin.box) { padding = new RectOffset(14, 14, 11, 13), margin = new RectOffset(0, 0, 0, 0), border = new RectOffset(2, 2, 2, 2), alignment = TextAnchor.UpperLeft };
             _card.normal.background = _cardBg;
-            _cardTitle = new GUIStyle(_text) { fontSize = 11, fontStyle = FontStyle.Bold, margin = new RectOffset(0, 0, 0, 3) };
-            _cardTitle.normal.textColor = new Color(0.62f, 0.78f, 1f);
+            _cardTitle = new GUIStyle(_text) { fontSize = 12, fontStyle = FontStyle.Bold, margin = new RectOffset(0, 0, 0, 6) };
+            _cardTitle.normal.textColor = new Color(0.66f, 0.81f, 1f);
             _grade = new GUIStyle(_title) { fontSize = 28, alignment = TextAnchor.MiddleRight };
             _tabOn = new GUIStyle(GUI.skin.label) { fontSize = 13, fontStyle = FontStyle.Bold, richText = true, alignment = TextAnchor.MiddleCenter, padding = new RectOffset(12, 12, 6, 6) };
             _tabOn.normal.textColor = Color.white; _tabOn.normal.background = _tabBg;
@@ -151,6 +152,22 @@ namespace BaseAnalytics
         {
             var t = new Texture2D(1, 1) { hideFlags = HideFlags.HideAndDontSave };
             t.SetPixel(0, 0, c);
+            t.Apply();
+            return t;
+        }
+
+        /// <summary>
+        /// A small texture with a 1px <paramref name="edge"/> outline around a <paramref name="fill"/>
+        /// interior, for 9-slice card backgrounds (pair with GUIStyle.border = (2,2,2,2) so the
+        /// outline stays a crisp 1px as the card stretches).
+        /// </summary>
+        static Texture2D BorderTex(Color fill, Color edge)
+        {
+            const int n = 6;
+            var t = new Texture2D(n, n) { hideFlags = HideFlags.HideAndDontSave };
+            for (var y = 0; y < n; y++)
+                for (var x = 0; x < n; x++)
+                    t.SetPixel(x, y, (x == 0 || y == 0 || x == n - 1 || y == n - 1) ? edge : fill);
             t.Apply();
             return t;
         }
@@ -260,11 +277,13 @@ namespace BaseAnalytics
         void EndCard()
         {
             GUILayout.EndVertical();
-            GUILayout.Space(7);
+            GUILayout.Space(CardGap);
         }
 
+        // Vertical gap between stacked cards, and horizontal gap between the two columns.
+        const float CardGap = 11f;
         // Half-width for the two-column stat row (panel inner width ≈ 444, minus the gap).
-        const float HalfCard = 215f;
+        const float HalfCard = 214f;
 
         void DrawOverview(BaseState st, Snapshot s)
         {
@@ -295,13 +314,13 @@ namespace BaseAnalytics
             }
             else GUILayout.Label($"{s.Rooms.Count} room(s), none breathable", _text);
             GUILayout.EndVertical();
-            GUILayout.Space(7);
+            GUILayout.Space(CardGap);
             BeginCard("PIPES", HalfCard);
             GUILayout.Label($"{s.Pipes.Count} network(s)", _text);
             GUILayout.Label($"<color={(stressed > 0 ? "#ffc04d" : "#8b97a8")}>{stressed} strained</color> · <color={(burst > 0 ? "#ff6b6b" : "#8b97a8")}>{burst} burst</color>", _small);
             GUILayout.EndVertical();
             GUILayout.EndHorizontal();
-            GUILayout.Space(7);
+            GUILayout.Space(CardGap);
 
             // You / Needs card.
             var pl = s.Player;
@@ -428,12 +447,12 @@ namespace BaseAnalytics
             GUILayout.Label($"{s.Pipes.Count} network(s)", _text);
             GUILayout.Label($"<color={(stressed > 0 ? "#ffc04d" : "#8b97a8")}>{stressed} strained</color> · <color={(burst > 0 ? "#ff6b6b" : "#8b97a8")}>{burst} burst</color>", _small);
             GUILayout.EndVertical();
-            GUILayout.Space(7);
+            GUILayout.Space(CardGap);
             BeginCard("PLANTS", HalfCard);
             GUILayout.Label($"{s.Plants.Count} growing", _text);
             GUILayout.EndVertical();
             GUILayout.EndHorizontal();
-            GUILayout.Space(7);
+            GUILayout.Space(CardGap);
 
             // Devices card.
             var bad = new List<string>(); var badCount = 0;
