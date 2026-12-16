@@ -15,6 +15,7 @@
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Your first five minutes](#your-first-five-minutes)
+- [Interactive blueprints](#interactive-blueprints)
 - [Guide to every screen](#guide-to-every-screen)
   - [In-game panel (F8) and pop-ups](#in-game-panel-f8-and-pop-ups)
   - [Dashboard: Overview](#dashboard-overview)
@@ -138,6 +139,26 @@ Close the game and run the installer from the new zip (or replace the two files 
 4. Look at **🛠 Fix now** on the Overview tab. Start with item 1: the list is sorted by urgency.
 5. When a suggestion has a **How to build ▸** or **Explain ▸** button, click it. You'll get the parts you need (with their real in-game names), where to make each one, the steps, and the mistakes to avoid.
 6. Once things are stable, open the **Diagnostics** tab and press **▶ Run diagnostics** for a full checkup.
+
+## Interactive blueprints
+
+Alongside the mod there are two **interactive web pages** in [`blueprints/`](blueprints/) to help you
+plan a base — both run in any browser and work offline:
+
+- **Live dashboard + blueprint** (`index.html`) — an interactive, top-down view of *your* base that reads
+  the mod's live data (grade, power, air, alerts, "fix now"), with clearly-marked demo data when the mod
+  isn't running.
+- **Beginner blueprint — any planet** (`beginner.html`) — pick your world (Moon, Mars, Europa, Vulcan,
+  Mimas, Venus) and **opt in** to a suggested starter-base layout, build order, and per-room notes
+  tailored to that planet. It stays hidden until you click **Reveal**, so it never spoils the game.
+
+```bash
+cd blueprints
+python serve.py 8071     # loopback only; Python 3 standard library, no packages
+```
+
+Then open <http://localhost:8071/> and <http://localhost:8071/beginner.html>. See
+[`blueprints/README.md`](blueprints/README.md) for details.
 
 ## Guide to every screen
 

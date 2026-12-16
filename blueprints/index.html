@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mars Base — Interactive Blueprint + Base Analytics</title>
+<style>
+  :root{
+    --bg:#0e0b09;--panel:#1a1512;--panel2:#221b16;--ink:#efe7df;--muted:#b4a79b;
+    --line:#3a2f27;--accent:#e8743b;--accent2:#f3b13e;
+    --atmos:#4aa3c0;--power:#f3b13e;--bio:#5fb87a;--water:#5bc7d6;
+    --living:#b083d6;--eva:#9aa3ad;--work:#c2896a;--heart:#e8743b;
+    --ok:#5fb87a;--warn:#f3b13e;--bad:#e8593b;--idle:#6b5e53;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(120% 90% at 50% -10%,#241812 0%,var(--bg) 60%);
+    color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1280px;margin:0 auto;padding:26px 20px 70px}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:14px;justify-content:space-between}
+  h1{font-size:23px;margin:0}
+  .tag{font-size:11px;letter-spacing:1.3px;text-transform:uppercase;color:var(--accent2);
+    border:1px solid var(--line);border-radius:999px;padding:3px 11px}
+  .status{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--muted);
+    background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 14px}
+  .status .led{width:10px;height:10px;border-radius:50%;background:var(--idle);box-shadow:0 0 0 0 rgba(0,0,0,0)}
+  .status.live .led{background:var(--ok);animation:pulse 1.8s infinite}
+  .status.off .led{background:var(--bad)}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(95,184,122,.5)}70%{box-shadow:0 0 0 7px rgba(95,184,122,0)}100%{box-shadow:0 0 0 0 rgba(95,184,122,0)}}
+  .sub{color:var(--muted);font-size:14px;margin:8px 0 18px;max-width:900px}
+  .layout{display:grid;grid-template-columns:1fr 360px;gap:20px;align-items:start}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+  .planwrap{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px}
+  .plan{width:100%;height:auto;display:block}
+  .room{cursor:pointer}
+  .room .hit{fill:transparent}
+  .room .shell{transition:fill .15s,stroke-width .15s}
+  .room:hover .shell{fill:#2c231c}
+  .room.sel .shell{stroke-width:3.5}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin:10px 4px 0;padding:0;list-style:none;font-size:12px;color:var(--muted)}
+  .legend li{display:flex;align-items:center;gap:6px}
+  .sw{width:12px;height:12px;border-radius:3px}
+  /* detail panel */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0;overflow:hidden;position:sticky;top:16px}
+  .ph{padding:15px 18px;border-bottom:1px solid var(--line);border-left:5px solid var(--c,#555)}
+  .ph h2{margin:0;font-size:18px;display:flex;align-items:center;gap:10px}
+  .ph .badge{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:13px;font-weight:700;color:#140f0b;background:var(--c,#555)}
+  .ph .role{color:var(--muted);font-size:13px;margin:5px 0 0}
+  .pbody{padding:16px 18px;max-height:62vh;overflow:auto}
+  .sec-t{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent2);margin:0 0 9px}
+  .reads{display:grid;gap:10px;margin:0 0 20px}
+  .read{display:grid;grid-template-columns:10px 1fr;align-items:start;gap:10px}
+  .read .d{width:10px;height:10px;border-radius:50%;background:var(--idle);margin-top:5px}
+  .read .d.ok{background:var(--ok)}.read .d.warn{background:var(--warn)}.read .d.bad{background:var(--bad)}
+  .read .lbl{color:var(--muted);font-size:12px;letter-spacing:.3px}
+  .read .val{font-weight:650;font-variant-numeric:tabular-nums;font-size:14.5px}
+  .reads .none{color:var(--muted);font-size:13px}
+  .eq{margin:0;padding-left:18px;font-size:13.5px;color:var(--ink)}
+  .eq li{margin:3px 0}.eq b{color:var(--accent2);font-weight:600}
+  .hint{color:var(--muted);font-size:12.5px;margin-top:8px}
+  .foot{color:var(--muted);font-size:12px;margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+  code{background:#120d0a;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:12.5px}
+  .mini{font-size:12px;color:var(--muted);margin:2px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <span class="tag">Stationeers · Mars</span>
+      <h1 style="margin-top:8px">Interactive Base Blueprint</h1>
+    </div>
+    <div id="status" class="status off"><span class="led"></span><span id="statusText">Connecting…</span></div>
+  </header>
+  <p class="sub">Click any room to see its equipment checklist <b>and its live Base Analytics readings</b>.
+  Readings stream from the running mod (<code>localhost:8780/api/state</code>); when the game isn't running you'll
+  see clearly-marked demo data so the layout still works.</p>
+
+  <div class="layout">
+    <div>
+      <div class="planwrap">
+      <svg class="plan" viewBox="0 0 1000 640" role="img" aria-label="Interactive top-down floor plan of a Mars base. Click a room for its live readings.">
+        <defs>
+          <marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#f3b13e"/></marker>
+        </defs>
+        <rect x="0" y="0" width="1000" height="640" fill="#17100c"/>
+        <text x="22" y="30" fill="#7d6f63" font-size="12" font-family="monospace">MARS SURFACE · thin CO₂ · cold nights · dust storms</text>
+        <rect x="150" y="60" width="760" height="430" rx="6" fill="#120d0a" stroke="#4a3b31" stroke-width="2"/>
+        <rect x="150" y="258" width="760" height="54" fill="#241c16" stroke="#3a2f27"/>
+        <text x="530" y="291" text-anchor="middle" fill="#9c8e82" font-size="12" font-family="monospace">C O R R I D O R</text>
+
+        <!-- rooms: each group .room[data-room]; shell rect carries status via a dot -->
+        <g class="room" data-room="airlock">
+          <rect class="shell" x="70" y="258" width="80" height="54" fill="#1f1f23" stroke="#9aa3ad" stroke-width="1.6"/>
+          <line x1="70" y1="258" x2="70" y2="312" stroke="#e8743b" stroke-width="4"/>
+          <line x1="150" y1="258" x2="150" y2="312" stroke="#5fb87a" stroke-width="4"/>
+          <text x="110" y="280" text-anchor="middle" fill="#dfe3e7" font-size="10" font-weight="700">AIRLOCK</text>
+          <circle class="dot" cx="134" cy="298" r="5" fill="#6b5e53"/>
+          <rect class="hit" x="70" y="258" width="80" height="54"/>
+        </g>
+
+        <g class="room" data-room="eva">
+          <rect class="shell" x="150" y="60" width="185" height="198" fill="#1c2024" stroke="#9aa3ad" stroke-width="1.6"/>
+          <text x="163" y="82" fill="#cdd4db" font-size="13" font-weight="700">① Suit &amp; EVA</text>
+          <text x="163" y="100" fill="#8f99a3" font-size="11">airlock prep · tank refills</text>
+          <circle class="dot" cx="318" cy="76" r="6" fill="#6b5e53"/>
+          <rect class="hit" x="150" y="60" width="185" height="198"/>
+        </g>
+        <g class="room" data-room="hydro">
+          <rect class="shell" x="335" y="60" width="190" height="198" fill="#15241a" stroke="#5fb87a" stroke-width="1.6"/>
+          <text x="348" y="82" fill="#bfe8ca" font-size="13" font-weight="700">② Hydroponics</text>
+          <text x="348" y="100" fill="#89b398" font-size="11">food + O₂ · eats CO₂</text>
+          <circle class="dot" cx="508" cy="76" r="6" fill="#6b5e53"/>
+          <rect class="hit" x="335" y="60" width="190" height="198"/>
+        </g>
+        <g class="room" data-room="kitchen">
+          <rect class="shell" x="525" y="60" width="190" height="198" fill="#15241a" stroke="#5fb87a" stroke-width="1.6"/>
+          <text x="538" y="82" fill="#bfe8ca" font-size="13" font-weight="700">③ Kitchen &amp; Food</text>
+          <text x="538" y="100" fill="#89b398" font-size="11">cook · fridge/freezer</text>
+          <circle class="dot" cx="698" cy="76" r="6" fill="#6b5e53"/>
+          <rect class="hit" x="525" y="60" width="190" height="198"/>
+        </g>
+        <g class="room" data-room="living">
+          <rect class="shell" x="715" y="60" width="195" height="198" fill="#1e1726" stroke="#b083d6" stroke-width="1.6"/>
+          <text x="728" y="82" fill="#d9c6ef" font-size="13" font-weight="700">④ Living Quarters</text>
+          <text x="728" y="100" fill="#a992c4" font-size="11">beds · mood · storage</text>
+          <circle class="dot" cx="893" cy="76" r="6" fill="#6b5e53"/>
+          <rect class="hit" x="715" y="60" width="195" height="198"/>
+        </g>
+
+        <g class="room" data-room="atmos">
+          <rect class="shell" x="150" y="312" width="185" height="178" fill="#14232a" stroke="#e8743b" stroke-width="2.4"/>
+          <text x="163" y="398" fill="#f6cdb8" font-size="13" font-weight="700">⑤ Atmospherics</text>
+          <text x="163" y="415" fill="#cc9a86" font-size="11">HUB — the heart</text>
+          <circle class="dot" cx="318" cy="330" r="6" fill="#6b5e53"/>
+          <rect class="hit" x="150" y="312" width="185" height="178"/>
+        </g>
+        <g class="room" data-room="water">
+          <rect class="shell" x="335" y="312" width="190" height="178" fill="#122a2e" stroke="#5bc7d6" stroke-width="1.6"/>
+          <text x="348" y="398" fill="#bfeef4" font-size="13" font-weight="700">⑥ Water &amp; Ice</text>
+          <text x="348" y="415" fill="#84bdc6" font-size="11">melt ice · electrolysis</text>
+          <circle class="dot" cx="508" cy="330" r="6" fill="#6b5e53"/>
+          <rect class="hit" x="335" y="312" width="190" height="178"/>
+        </g>
+        <g class="room" data-room="power">
+          <rect class="shell" x="525" y="312" width="190" height="178" fill="#2a2411" stroke="#f3b13e" stroke-width="1.6"/>
+          <text x="538" y="398" fill="#f7e2b0" font-size="13" font-weight="700">⑦ Power &amp; Control</text>
+          <text x="538" y="415" fill="#c7ab6a" font-size="11">batteries · IC logic</text>
+          <circle class="dot" cx="698" cy="330" r="6" fill="#6b5e53"/>
+          <rect class="hit" x="525" y="312" width="190" height="178"/>
+        </g>
+        <g class="room" data-room="sanitation">
+          <rect class="shell" x="715" y="312" width="195" height="178" fill="#1e1726" stroke="#b083d6" stroke-width="1.6"/>
+          <text x="728" y="398" fill="#d9c6ef" font-size="13" font-weight="700">⑧ Sanitation</text>
+          <text x="728" y="415" fill="#a992c4" font-size="11">shower · toilet · sink</text>
+          <circle class="dot" cx="893" cy="330" r="6" fill="#6b5e53"/>
+          <rect class="hit" x="715" y="312" width="195" height="178"/>
+        </g>
+
+        <g class="room" data-room="workshop">
+          <rect class="shell" x="910" y="258" width="62" height="54" fill="#241a14" stroke="#c2896a" stroke-width="1.6" stroke-dasharray="5 4"/>
+          <text x="941" y="282" text-anchor="middle" fill="#e3b79c" font-size="10" font-weight="700">⑨ WORK</text>
+          <circle class="dot" cx="958" cy="298" r="5" fill="#6b5e53"/>
+          <rect class="hit" x="910" y="258" width="62" height="54"/>
+        </g>
+
+        <!-- solar + cable -->
+        <rect x="150" y="548" width="420" height="52" rx="4" fill="#101820" stroke="#2f5e73"/>
+        <text x="360" y="570" text-anchor="middle" fill="#8fd0e0" font-size="12" font-weight="700">★ SOLAR ARRAY — auto-tracked (Python Unit)</text>
+        <text x="360" y="586" text-anchor="middle" fill="#5f93a3" font-size="10">Daylight Sensor → panels + battery logic</text>
+        <path d="M600 574 H640 V420" fill="none" stroke="#f3b13e" stroke-width="2" stroke-dasharray="2 4" marker-end="url(#ar)"/>
+      </svg>
+      </div>
+      <ul class="legend">
+        <li><span class="sw" style="background:var(--eva)"></span>Entry / EVA</li>
+        <li><span class="sw" style="background:var(--heart)"></span>Atmospherics</li>
+        <li><span class="sw" style="background:var(--water)"></span>Water</li>
+        <li><span class="sw" style="background:var(--bio)"></span>Food / bio</li>
+        <li><span class="sw" style="background:var(--power)"></span>Power</li>
+        <li><span class="sw" style="background:var(--living)"></span>Living / sanitation</li>
+        <li style="margin-left:auto">● <span style="color:var(--ok)">ok</span> / <span style="color:var(--warn)">watch</span> / <span style="color:var(--bad)">problem</span></li>
+      </ul>
+    </div>
+
+    <aside class="panel" id="panel">
+      <div class="ph" id="ph" style="--c:var(--heart)">
+        <h2><span class="badge" id="phBadge">5</span><span id="phName">Pick a room</span></h2>
+        <p class="role" id="phRole">Click a room on the plan to inspect it.</p>
+      </div>
+      <div class="pbody">
+        <p class="sec-t">Live Base Analytics readings</p>
+        <div class="reads" id="reads"><div class="none">Select a room.</div></div>
+        <p class="sec-t">Equipment checklist</p>
+        <ul class="eq" id="eq"><li>—</li></ul>
+        <p class="hint" id="hint"></p>
+      </div>
+    </aside>
+  </div>
+
+  <p class="foot">Interactive build-by-hand design for Stationeers on Mars. Rooms are sealed boxes off a single
+  corridor. Readings map to the Base Analytics <code>/api/state</code> feed; dots show each room's current health.</p>
+</div>
+
+<script>
+const COLORS={eva:'var(--eva)',airlock:'var(--eva)',atmos:'var(--heart)',power:'var(--power)',
+  hydro:'var(--bio)',kitchen:'var(--bio)',water:'var(--water)',sanitation:'var(--living)',
+  living:'var(--living)',workshop:'var(--work)'};
+const BADGE={eva:'1',airlock:'A',atmos:'5',power:'7',hydro:'2',kitchen:'3',water:'6',sanitation:'8',living:'4',workshop:'9'};
+const META={
+  eva:{name:'Suit & EVA',role:'Gear up without venting the base.',eq:['<b>Suit Storage</b> ×2–4','<b>Tank Connectors</b> + canister filler from the O₂ tank','<b>Battery Charger</b> for suit/tool batteries','Lockers: helmets, jetpacks, tools']},
+  airlock:{name:'Airlock',role:'Cycle between Mars thin-atm and breathable interior.',eq:['Two <b>Airlock Doors</b> (outer + inner)','<b>Active Vent</b> + <b>Waste Gas Tank</b>','<b>Gas Sensor</b> + logic to automate the cycle']},
+  atmos:{name:'Atmospherics Hub',role:'The heart — makes & stores every gas, feeds all rooms.',eq:['<b>Filtration</b>: O₂, N₂, CO₂, Volatiles, Pollutant, Water','<b>Storage tanks</b> (insulated) per gas','<b>Gas Mixer</b> → 21% O₂ / 79% N₂ + <b>Pressure Regulator</b>','<b>Active Vents</b> per room @ ~101 kPa + <b>Pipe Analyzers</b>','<b>Air Conditioner</b> + a <b>safety relief vent</b>']},
+  power:{name:'Power & Control',role:'Store, distribute and automate. Survives night + storms.',eq:['<b>Station Batteries</b> ×2+','<b>Transformers</b> + per-room <b>APC</b>','<b>H₂/Volatiles backup generator</b>','<b>Python Unit</b> + <b>Daylight Sensor</b> (solar tracking)']},
+  hydro:{name:'Hydroponics / Farm',role:'Food and a second O₂ source. Plants eat CO₂.',eq:['<b>Hydroponics Trays</b> ×N + seeds','<b>Grow Lights</b> + <b>Heater</b> @ ~25 °C','<b>Liquid water</b> from ⑥ · <b>CO₂</b> from the hub']},
+  kitchen:{name:'Kitchen & Food',role:"Process harvests into meals that don't spoil.",eq:['<b>Microwave</b> + <b>Reagent Processor</b>','<b>Fridge / Freezer</b> to stop decay','Water tap + produce crates']},
+  water:{name:'Water & Ice',role:'Turn mined ice into water, O₂ and fuel.',eq:['<b>Ice crates</b>: Water / Oxite / Volatiles','<b>Sealed melt chamber</b> + <b>Wall Heater</b>','<b>Condensation valve</b> → <b>Liquid Water Tank</b>','<b>Electrolyzer</b>: water → O₂ + H₂']},
+  sanitation:{name:'Sanitation & Hygiene',role:'Keeps hygiene, toilet-need and mood from tanking.',eq:['<b>Toilet</b> + <b>waste/sewage tank</b>','<b>Shower</b> + <b>Sink / Water Dispenser</b>','Small <b>medical</b> corner']},
+  living:{name:'Living Quarters',role:'Recover stamina and mood — survival is a long game.',eq:['<b>Beds</b> ×N (sleep → mood)','Seating, lighting, decoration','Personal lockers · best atmosphere in the base']},
+  workshop:{name:'Workshop & Storage',role:'Fabrication + logistics — add once life support is stable.',eq:['<b>Autolathe</b>, <b>Electronics Printer</b>, <b>Tool Manufactory</b>','Ore/ingot storage + <b>Sorter</b>','Hang off the east corridor']}
+};
+const pct=x=>(x==null||isNaN(x))?null:Math.round(x*100);
+const by=(a,k)=>(a&&a.length)?a[0][k]:undefined;
+const num=(x,d)=>(x==null||isNaN(x))?null:x.toFixed(d==null?0:d);
+function statusFromPct(p,warn,bad){if(p==null)return'';if(p<=bad)return'bad';if(p<=warn)return'warn';return'ok';}
+// Base Analytics "needs" status word -> dot colour
+function needSt(w){if(!w)return'';w=(''+w).toLowerCase();if(w.includes('crit')||w.includes('bad')||w==='danger')return'bad';if(w==='ok'||w==='good'||w==='fine')return'ok';return'warn';}
+
+// map a state object -> array of readings per room
+function readings(room,s){
+  if(!s) return [];
+  const P=s.player||{},B=s.body||{},SUP=s.supplies||{},pw=(s.power&&s.power[0])||{},
+        pv=s.powerVerdict||{},rooms=s.rooms||[],al=s.airlocks||[],dev=s.devices||[],
+        cat=s.categories||{},needs=s.needs||[],wx=s.weather||{};
+  const hab=rooms.find(r=>r.habitat)||rooms[0]||{};
+  const r=[]; const add=(lbl,val,st)=>r.push({lbl,val:(val==null||val==='')?'—':(''+val),st:st||''});
+  const need=k=>needs.find(n=>n.key===k);
+  const addNeed=(k,lbl)=>{const n=need(k); if(n)add(lbl||n.label||k,n.value,needSt(n.status)); else add(lbl||k,'—','');};
+  switch(room){
+    case 'atmos':{
+      addNeed('air','How long your air lasts');
+      const o2=pct((P.airO2!=null&&P.airPressure)?P.airO2/P.airPressure:(hab.o2&&hab.pressure?hab.o2/hab.pressure:null));
+      const prs=P.airKnown?P.airPressure:hab.pressure;
+      add('Room pressure',prs!=null?`${num(prs)} kPa`:null,prs==null?'':(prs>=80&&prs<=120?'ok':prs>=40?'warn':'bad'));
+      add('O₂ fraction',o2!=null?`${o2}%`:null,o2==null?'':(o2>=19&&o2<=25?'ok':o2>=15?'warn':'bad'));
+      add('CO₂',hab.co2!=null?`${num(hab.co2,1)} kPa`:null,hab.co2==null?'':(hab.co2<1?'ok':hab.co2<5?'warn':'bad'));
+      add('Temperature',(P.airKnown?P.airTempC:hab.tempC)!=null?`${num(P.airKnown?P.airTempC:hab.tempC)} °C`:null,'');
+      add('Fire',rooms.some(x=>x.fire)?'DETECTED':'none',rooms.some(x=>x.fire)?'bad':'ok');
+      add('Atmosphere score',cat.Atmosphere!=null?cat.Atmosphere:null,''); break;}
+    case 'power':{
+      const stp=pct(pw.capacity?pw.stored/pw.capacity:null);
+      add('Supply',pw.supply!=null?`${num(pw.supply)} W`:'no network','');
+      add('Demand',pw.demand!=null?`${num(pw.demand)} W`:null,pw.shortfall>0?'bad':pw.demand!=null?'ok':'');
+      add('Battery stored',stp!=null?`${stp}%`:null,statusFromPct(stp/100,0.4,0.15));
+      add('Runtime left',(pw.minutesLeft!=null&&!isNaN(pw.minutesLeft))?`${num(pw.minutesLeft)} min`:(pw.supply!=null?'charging / stable':null),pw.minutesLeft<20?'warn':'');
+      add('Solar panels',pw.solarPanels!=null?pw.solarPanels:null,'');
+      add('Weather',wx.state&&wx.state!=='None'?wx.state:'clear',wx.running?'warn':'ok');
+      add('Power score',cat.Power!=null?cat.Power:null,'');
+      if(pv.text)add('Verdict',pv.text,needSt(pv.status)); break;}
+    case 'water':{
+      addNeed('water','How long your water lasts');
+      add('Water stored',SUP.waterBars!=null?`${num(SUP.waterBars)} bars`:null,'');
+      add('Water items',SUP.waterItems!=null?SUP.waterItems:null,'');
+      add('Thirst drain',B.waterBarsPerSec!=null?`${num(B.waterBarsPerSec*60,2)}/min`:null,''); break;}
+    case 'hydro': case 'kitchen':{
+      addNeed('food','How long your food lasts');
+      add('Food stored',SUP.foodBars!=null?`${num(SUP.foodBars)} bars`:null,'');
+      add('Food items',SUP.foodItems!=null?SUP.foodItems:null,'');
+      add('Plants tracked',Array.isArray(s.plants)?s.plants.length:null,'');
+      if(room==='hydro')add('Plants also output O₂ → Atmospherics','',''); break;}
+    case 'sanitation':{
+      addNeed('toilet','Toilet need');
+      addNeed('hygiene','Hygiene');
+      add('Soiled',B.soiled?'YES':'no',B.soiled?'bad':'ok');
+      add('Sanitation powered',B.known?(B.sanitationOn?'on':'off'):null,B.sanitationOn?'ok':'warn');
+      add('Toilets nearby',SUP.toilets!=null?SUP.toilets:null,'');
+      add('Showers nearby',SUP.showers!=null?SUP.showers:null,''); break;}
+    case 'living':{
+      addNeed('mood','Mood');
+      add('Overall grade',s.grade||null,'');
+      add('Overall score',s.score!=null?`${s.score}/100`:null,statusFromPct((s.score||0)/100,0.6,0.35));
+      add('Mood trend',B.moodPerSec!=null?(B.moodPerSec>=0?'rising':'falling'):null,B.moodPerSec<0?'warn':'ok'); break;}
+    case 'eva':{
+      addNeed('air','Suit air endurance');
+      add('Wearing suit',P.hasSuit?'yes':'no',P.hasSuit?'ok':'warn');
+      add('Suit air',P.suitAir!=null?`${num(P.suitAir)} kPa`:null,P.suitAir<50?'warn':'ok');
+      add('Suit battery',pct(P.suitBattery)!=null?`${pct(P.suitBattery)}%`:null,statusFromPct(P.suitBattery,0.4,0.15));
+      add('Helmet closed',P.hasSuit?(P.helmetClosed?'yes':'no'):null,''); break;}
+    case 'airlock':{
+      if(!al.length){add('Airlocks found','none yet','');add('Build one',"outer + inner door + vent",''); break;}
+      const ok=al.filter(a=>a.ok).length;
+      add('Airlocks',al.length,'');
+      add('Working',`${ok}/${al.length}`,ok===al.length?'ok':'warn');
+      add('First airlock',by(al,'name')||null,'');
+      add('State',by(al,'state')||null,'');
+      add('Pressure',by(al,'pressure')!=null?`${num(by(al,'pressure'))} kPa`:null,'');
+      const bad=al.find(a=>!a.ok); if(bad&&bad.fix)add('Fix',bad.fix,'warn'); break;}
+    case 'workshop':{
+      const err=dev.filter(d=>d.error||d.broken).length;
+      add('Devices tracked',dev.length,'');
+      add('Faulty / broken',err,err?'bad':'ok');
+      add('Devices score',cat.Devices!=null?cat.Devices:null,'');
+      add('Fabrication','no survival timer',''); break;}
+  }
+  return r;
+}
+
+let selected=null, lastState=null;
+function select(room){
+  selected=room;
+  document.querySelectorAll('.room').forEach(g=>g.classList.toggle('sel',g.dataset.room===room));
+  const m=META[room]; if(!m)return;
+  const ph=document.getElementById('ph');
+  ph.style.setProperty('--c',COLORS[room]);
+  document.getElementById('phBadge').textContent=BADGE[room];
+  document.getElementById('phBadge').style.background=COLORS[room];
+  document.getElementById('phName').textContent=m.name;
+  document.getElementById('phRole').textContent=m.role;
+  document.getElementById('eq').innerHTML=m.eq.map(e=>`<li>${e}</li>`).join('');
+  renderReads();
+}
+function renderReads(){
+  const box=document.getElementById('reads');
+  if(!selected){box.innerHTML='<div class="none">Select a room.</div>';return;}
+  const rs=readings(selected,lastState);
+  if(!rs.length){box.innerHTML='<div class="none">No live metric maps to this room yet.</div>';return;}
+  box.innerHTML=rs.map(x=>`<div class="read"><span class="d ${x.st}"></span><div><div class="lbl">${x.lbl}</div><div class="val">${x.val}</div></div></div>`).join('');
+}
+
+// per-room health dot colours from state
+function roomHealth(room,s){
+  const rs=readings(room,s); let bad=false,warn=false,any=false;
+  rs.forEach(x=>{if(x.st==='bad')bad=true;if(x.st==='warn')warn=true;if(x.st)any=true;});
+  return bad?'var(--bad)':warn?'var(--warn)':any?'var(--ok)':'var(--idle)';
+}
+function paintDots(s){
+  document.querySelectorAll('.room').forEach(g=>{
+    const dot=g.querySelector('.dot'); if(dot)dot.setAttribute('fill',roomHealth(g.dataset.room,s));
+  });
+}
+
+// --- demo fallback (clearly marked) ---
+const DEMO={version:'demo',score:72,grade:'B',
+  categories:{Atmosphere:80,Power:61,Pipes:90,Devices:100,Weather:100,Player:70,Plants:60},
+  world:{planet:'Mars',day:3},
+  player:{food:0.46,water:0.38,oxygen:0.9,health:1,hasSuit:true,suitAir:120,suitBattery:0.55,helmetClosed:false,airKnown:true,airPressure:99,airTempC:21,airO2:20.4},
+  body:{known:true,hygiene:0.42,waste:0.63,mood:0.58,soiled:false,sanitationOn:true,waterBarsPerSec:-0.0009,moodPerSec:-0.00002},
+  supplies:{foodBars:38,foodItems:7,waterBars:22,waterItems:3,toilets:1,showers:1},
+  power:[{supply:4200,demand:3800,shortfall:0,stored:5.4e6,capacity:1.4e7,minutesLeft:NaN,solarPanels:6,status:'Warning'}],
+  powerVerdict:{status:'Warning',text:'Batteries draining after dark — add storage or a backup generator'},
+  rooms:[{habitat:true,pressure:99,tempC:21,o2:20.4,co2:0.4,fire:false}],
+  airlocks:[{name:'Main airlock',state:'Idle',pressure:99,ok:true}],
+  devices:[{name:'Autolathe',error:false,broken:false}],
+  plants:[],weather:{state:'None',running:false},
+  needs:[
+    {key:'air',label:'Air',status:'ok',value:'71 days (demo)'},
+    {key:'food',label:'Food',status:'warn',value:'2.1 days · stock low'},
+    {key:'water',label:'Water',status:'warn',value:'1.4 days · running low'},
+    {key:'toilet',label:'Toilet',status:'ok',value:'63% full'},
+    {key:'hygiene',label:'Hygiene',status:'warn',value:'42% · shower soon'},
+    {key:'mood',label:'Mood',status:'ok',value:'58% · slightly falling'}]};
+
+async function poll(){
+  const st=document.getElementById('status'), txt=document.getElementById('statusText');
+  try{
+    const res=await fetch('/api/state',{cache:'no-store'});
+    if(!res.ok)throw new Error('http '+res.status);
+    const s=await res.json();
+    if(s&&s.offline)throw new Error('offline');
+    lastState=s;
+    st.className='status live';
+    const w=s.world||{};
+    txt.textContent=`Live · ${w.planet||'base'} day ${w.day??'?'}`;
+  }catch(e){
+    lastState=DEMO;
+    st.className='status off';
+    txt.textContent='Offline — showing demo data (start the game + Base Analytics)';
+  }
+  paintDots(lastState); renderReads();
+}
+
+document.querySelector('.plan').addEventListener('click',e=>{
+  const g=e.target.closest('.room'); if(g)select(g.dataset.room);
+});
+select('atmos');
+poll(); setInterval(poll,2000);
+</script>
+</body>
+</html>
