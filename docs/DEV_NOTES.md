@@ -316,6 +316,13 @@ The development PC has no GPU and cannot run the game, so in-game testing happen
   - `Plugin.BindConfig` has `Moved()`: a saved config value still equal to an old default is moved to the new default. Use it whenever a default changes.
   - CO2 is shown as % of the room's air (alerts, Fix now, rooms table), but the limit stays a partial pressure, so the alert gives the target % for that room's pressure.
 - Build next order (agreed with the user and Twitch viewers): shelter 95 → solar 90 → greenhouse 80 → water 78 → oxygen 76 → batteries 70/60 → filtration 45 (only when CO2 > 2 kPa or pollutants). Any supply under `NextSteps.UrgentDays` (5 game days) jumps to 91–93.
+- Airlocks (v1.3, from the decompiled code, not yet tested in game): consoles are `Computer`s whose `CurrentMotherboard` is an `AirlockControlBase` (skip boards with a `MasterMotherboard`).
+  - Pressurize = vents Outward until the gas sensors' average (`AirPressure`) reaches 99% of one atmosphere (Advanced: `PressureInternal`/`PressureExternal`, only that side's vent).
+  - `ActiveVent.PumpGasToWorld` moves min(PressurePerTick, everything in the pipe above InternalPressure) per tick, so an almost-empty pipe stalls it; the flow light then reads `OutwardsVeryLimited`.
+  - Stuck = pressurizing with no 1 kPa rise for 10 s (`AirlockInfo.StuckSeconds`, tracked in `Collector`), or a filling vent without power, no pipe, `OutwardsVeryLimited`, or too little air. Causes are named in that order.
+  - `AirlockCheck` counts the supply as kPa in the airlock (P·V/T of each distinct pipe ÷ airlock volume) plus what's in the airlock now. That stays the same for a recycling airlock, whatever its state. The airlock's volume is remembered from the last time both doors were shut.
+  - Never call `IsOperable` (it fires `OnAirlockOperable`) or `GetWorkingAtmosphere` (it clones atmospheres).
+- Alerts: red/orange show "Needs fixing" and keep the hint behind the dashboard's "Fix me" button (`openFixes` survives re-render). Toasts and the F8 Fix now lines hide it too unless the web dashboard is off. Fix now items carry `Suggestion.Key` (the alert kind) so the open state survives changing numbers in the title.
 - Air estimate before measuring: lungs rate × `Survival.SuitUseFactor` (1.6).
 - Known small issue: an airlock or a one-cell pocket can share a room's air, so the same CO2 warning shows twice (rooms #1 and #2 in Mars2_3). Consider merging rooms with identical air.
 - Idea: remember the measured suit O2 rate across reloads.

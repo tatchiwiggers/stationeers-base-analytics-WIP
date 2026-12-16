@@ -15,6 +15,7 @@
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Your first five minutes](#your-first-five-minutes)
+- [Interactive blueprints](#interactive-blueprints)
 - [Guide to every screen](#guide-to-every-screen)
   - [In-game panel (F8) and pop-ups](#in-game-panel-f8-and-pop-ups)
   - [Dashboard: Overview](#dashboard-overview)
@@ -73,7 +74,7 @@ The goal is for you to need the mod less and less as you play.
 | **In-game panel (F8)** | Base health score, power at a glance with a plain-English verdict, your top things to fix, and what to build next. |
 | **Pop-up alerts** | A small corner notice when something new goes wrong (low oxygen, a leak, a burst pipe, a storm coming...). |
 | **Web dashboard** | A full page in your browser at `http://localhost:8780`, ideal on a second screen, with five tabs: |
-| · Overview | Health score, all alerts, **🛠 Fix now** and **🏗 Build next** suggestions, your vitals, an event log. |
+| · Overview | Health score, all alerts, airlocks, battery & solar, **🛠 Fix now** and **🏗 Build next** suggestions, your vitals, an event log. |
 | · Power | Charts and a diagnosis of every power network: what generates, what consumes, how long batteries last, whether cables are at risk. |
 | · Life support | Rooms (pressure, oxygen, CO2, temperature), pipe networks, plants, and devices that need attention. |
 | · Diagnostics | One click runs a full checkup and lists every check, including what **passed**, so you know what's fine too. |
@@ -139,6 +140,26 @@ Close the game and run the installer from the new zip (or replace the two files 
 5. When a suggestion has a **How to build ▸** or **Explain ▸** button, click it. You'll get the parts you need (with their real in-game names), where to make each one, the steps, and the mistakes to avoid.
 6. Once things are stable, open the **Diagnostics** tab and press **▶ Run diagnostics** for a full checkup.
 
+## Interactive blueprints
+
+Alongside the mod there are two **interactive web pages** in [`blueprints/`](blueprints/) to help you
+plan a base — both run in any browser and work offline:
+
+- **Live dashboard + blueprint** (`index.html`) — an interactive, top-down view of *your* base that reads
+  the mod's live data (grade, power, air, alerts, "fix now"), with clearly-marked demo data when the mod
+  isn't running.
+- **Beginner blueprint — any planet** (`beginner.html`) — pick your world (Moon, Mars, Europa, Vulcan,
+  Mimas, Venus) and **opt in** to a suggested starter-base layout, build order, and per-room notes
+  tailored to that planet. It stays hidden until you click **Reveal**, so it never spoils the game.
+
+```bash
+cd blueprints
+python serve.py 8071     # loopback only; Python 3 standard library, no packages
+```
+
+Then open <http://localhost:8071/> and <http://localhost:8071/beginner.html>. See
+[`blueprints/README.md`](blueprints/README.md) for details.
+
 ## Guide to every screen
 
 ### In-game panel (F8) and pop-ups
@@ -159,8 +180,10 @@ The panel doesn't react to F8 while you're typing (chat, labels, computers), so 
 ### Dashboard: Overview
 
 - **Base health:** the score ring and a score per category (Atmosphere, Pipes, Power, Devices, Weather, Player, Plants).
-- **Alerts:** everything currently wrong, most serious first. Red = critical (act now), yellow = warning (act soon), grey = info.
-- **🛠 Fix now:** problems grouped into actions and ranked. For example, several rooms with high CO2 become one action: "Scrub CO2 in room #2, #5…". The reason under each action tells you what's going on and what usually fixes it.
+- **Alerts:** everything currently wrong, most serious first. Red = critical (act now), orange = warning (act soon), grey = info. Red and orange alerts say they need fixing, and the solution stays hidden behind a **🔧 Fix me** button, so you can work it out yourself first. The in-game pop-ups don't give the answer away either.
+- **🚪 Airlocks:** each airlock console with its state, its pressure, and how far the air in its vents' supply pipe can fill it. If it's pressurizing but the pressure stops rising for 10 seconds, it shows **Not pressurizing** and a red alert. A problem row has a **🔧 Fix me** button that names the most likely cause first (no power on the vent, vent off, no pipe, not enough air).
+- **🔋 Battery & solar:** your stored power summed across every battery network, shown as a charge % with a bar, plus whether it's charging (▲) or draining (▼) and the time until full or empty — so a quiet generator never catches you in the dark. Beside it, what your solar and wind are making right now, with panel and turbine counts (and how many panels are storm-proof). If you have no batteries, solar or wind yet, it nudges you to build a battery bank first.
+- **🛠 Fix now:** problems grouped into actions and ranked. For example, several rooms with high CO2 become one action: "Scrub CO2 in room #2, #5…". Click **🔧 Fix me** under an action to see what's going on and what usually fixes it.
 - **🏗 Build next:** what would make your base safer or more self-sufficient, based on what it has and what it lacks. The order is shelter first, then power, a greenhouse, water and oxygen. Anything that runs out within 5 days jumps to the top. Filtration only comes up once CO2 actually builds up.
 - **🧭 How long you can last:** how many days your air, food and water will last, plus toilet, hygiene and mood. Air counts your suit tank and any big portable oxygen tank near you (not small canisters or fuel tanks), and is measured while your helmet is closed. Food and water count what you carry and what's within 60 m. A Stationeers day is short (20 minutes on most worlds), so each value also says how long that is in real play.
 - **You:** food, water, health and suit status.
@@ -289,6 +312,7 @@ The marker disappears when you get within about 2.5 m, after 3 minutes, or when 
 | **Pipe under strain** | Pressure difference above 80% of what the pipe holds. | Lower pressure or temperature before it bursts. |
 | **Liquid in a gas pipe** | Gas condensed into liquid. Above 2% the game damages the pipe. | Insulate, or drain with a condensation valve. |
 | **Damaged pipes** | Pipes losing health. | Repair or replace. |
+| **Airlock isn't pressurizing / no power / not enough air** | To pressurize, an airlock's vents push gas from their supply pipe into it, so they need power and air in that pipe. Red when it's pressurizing but the pressure hasn't risen for 10 seconds. Orange before you cycle when its vent has no power or the pipe can't fill it. | Power the vent (check the cable and that the network makes power). Connect a tank or your base air to the supply pipe, or raise its pressure with a regulator. |
 | **Not enough power** | Devices need more than the network can give. | More generation, fewer devices. |
 | **Power deficit** | Generation is lower than use and nothing recharges the batteries. | Add generation (e.g. solar) or cut use. |
 | **Cables near their limit** | Power flowing on a network is close to its weakest cable's limit; above it, a cable piece burns out. Battery charging counts. | Replace normal cable pieces with heavy cable, or split the load with a transformer. |

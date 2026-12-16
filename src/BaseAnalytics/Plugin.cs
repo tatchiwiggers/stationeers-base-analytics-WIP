@@ -14,6 +14,8 @@ namespace BaseAnalytics
         public const string HarmonyId = "tatchiwiggers.baseanalytics";
 
         public static ConfigEntry<KeyboardShortcut> PanelKey;
+        public static ConfigEntry<KeyboardShortcut> TabKey;
+        public static ConfigEntry<KeyboardShortcut> TabBackKey;
         public static ConfigEntry<bool> Toasts;
         public static ConfigEntry<float> ToastSeconds;
         public static ConfigEntry<bool> ToastInfo;
@@ -52,6 +54,8 @@ namespace BaseAnalytics
         static void BindConfig(ConfigFile c)
         {
             PanelKey = c.Bind("Panel", "Hotkey", new KeyboardShortcut(KeyCode.F8), "Opens and closes the Base Analytics panel.");
+            TabKey = c.Bind("Panel", "TabHotkey", new KeyboardShortcut(KeyCode.F9), "Next tab: Overview, Power, Life support, Diagnostics.");
+            TabBackKey = c.Bind("Panel", "TabBackHotkey", new KeyboardShortcut(KeyCode.F7), "Previous tab (steps back through the same tabs).");
             Toasts = c.Bind("Panel", "Toasts", true, "Show a pop-up in the corner when a new alert appears.");
             ToastInfo = c.Bind("Panel", "ToastInfoAlerts", false, "Also pop up low-importance (info) alerts.");
             ToastSeconds = c.Bind("Panel", "ToastSeconds", 7f, "How long each pop-up stays on screen.");
