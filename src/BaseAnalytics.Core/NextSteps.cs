@@ -287,10 +287,18 @@ namespace BaseAnalytics.Core
                     Invariant($"Your drinking water is only what you started with (about {waterDays:0} days left). Ice melts into water, and machines can bottle it for you: search the How-to tab when you're ready.")));
             }
 
-            // Power: generation.
+            // Power: generation. Only mention storm-proofing on worlds that actually have storms
+            // (airless bodies like the Moon and Mimas never do, so there a regular panel is fine).
             if (solarPanels == 0 && (deficit || generated < baseDemand))
-                list.Add(S(90, "Power", "Build storm-proof solar panels",
-                    Invariant($"You have none, and all your generators together make {PowerDiagnosis.Watts(generated)}{Breakdown(generated, nets.Sum(p => p.WindW))} while the base uses {PowerDiagnosis.Watts(baseDemand)}. Solar refills your batteries every day for free. On Mars, dust storms damage exposed panels: use heavy (storm-resistant) panels or shelter them."), "solar"));
+            {
+                var hasStorms = s.Weather.WorldHasWeather;
+                var title = hasStorms ? "Build storm-proof solar panels" : "Build solar panels";
+                var stormNote = hasStorms
+                    ? " This world has storms that damage exposed panels: use heavy (storm-resistant) panels or shelter them."
+                    : " This world has no storms, so regular panels are fine out in the open.";
+                list.Add(S(90, "Power", title,
+                    Invariant($"You have none, and all your generators together make {PowerDiagnosis.Watts(generated)}{Breakdown(generated, nets.Sum(p => p.WindW))} while the base uses {PowerDiagnosis.Watts(baseDemand)}. Solar refills your batteries every day for free.") + stormNote, "solar"));
+            }
             else if (solarPanels == 0 && generated > 0)
                 list.Add(S(35, "Power", "Add solar panels", "Free daytime power that keeps your batteries topped up, and a backup if the other generators stop.", "solar"));
 

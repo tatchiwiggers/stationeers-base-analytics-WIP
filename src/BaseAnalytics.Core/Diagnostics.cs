@@ -86,10 +86,17 @@ namespace BaseAnalytics.Core
                 var panels = nets.Sum(p => p.SolarPanels);
                 var proof = nets.Sum(p => p.StormProofPanels);
                 if (panels > 0)
-                    Add("Power", "Solar panels survive storms", proof == panels ? CheckStatus.Pass : CheckStatus.Warn,
-                        proof == panels ? Invariant($"All {panels} panels are a storm-proof type.")
-                                        : Invariant($"{panels - proof} of {panels} panels are a regular type: storms damage them unless they're inside a sealed, pressurised room."),
-                        "solar");
+                {
+                    // Airless worlds (Moon, Mimas) never storm, so a regular panel is never at risk there.
+                    if (!s.Weather.WorldHasWeather)
+                        Add("Power", "Solar panels survive storms", CheckStatus.Pass,
+                            Invariant($"This world has no storms, so all {panels} panels are safe out in the open."), "solar");
+                    else
+                        Add("Power", "Solar panels survive storms", proof == panels ? CheckStatus.Pass : CheckStatus.Warn,
+                            proof == panels ? Invariant($"All {panels} panels are a storm-proof type.")
+                                            : Invariant($"{panels - proof} of {panels} panels are a regular type: storms damage them unless they're inside a sealed, pressurised room."),
+                            "solar");
+                }
                 FromAlerts("Power", "Battery charge", "Batteries are not running low.", "battery", "power.batteryLow", "power.emptySoon");
             }
 
