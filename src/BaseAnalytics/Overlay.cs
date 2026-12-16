@@ -32,8 +32,8 @@ namespace BaseAnalytics
         long _lastSeq;
         readonly List<(Alert alert, float until)> _toasts = new List<(Alert, float)>();
 
-        GUIStyle _box, _title, _text, _small, _hint, _grade, _toastCrit, _toastWarn, _toastInfo, _marker, _tabOn, _tabOff, _section;
-        Texture2D _bg, _bgCrit, _bgWarn, _bgInfo, _line, _tabBg;
+        GUIStyle _box, _title, _text, _small, _hint, _grade, _toastCrit, _toastWarn, _toastInfo, _marker, _tabOn, _tabOff, _section, _card, _cardTitle;
+        Texture2D _bg, _bgCrit, _bgWarn, _bgInfo, _line, _tabBg, _cardBg;
 
         static bool InWorld
         {
@@ -128,6 +128,12 @@ namespace BaseAnalytics
             _hint.normal.textColor = new Color(0.8f, 0.82f, 0.86f);
             _section = new GUIStyle(_text) { fontSize = 11, fontStyle = FontStyle.Bold, margin = new RectOffset(0, 0, 2, 4) };
             _section.normal.textColor = new Color(0.55f, 0.62f, 0.72f);
+            // Cards: a lighter inset box so each section reads as its own panel instead of a wall of text.
+            _cardBg = Solid(new Color(1f, 1f, 1f, 0.05f));
+            _card = new GUIStyle(GUI.skin.box) { padding = new RectOffset(12, 12, 9, 10), margin = new RectOffset(0, 0, 0, 0), alignment = TextAnchor.UpperLeft };
+            _card.normal.background = _cardBg;
+            _cardTitle = new GUIStyle(_text) { fontSize = 11, fontStyle = FontStyle.Bold, margin = new RectOffset(0, 0, 0, 3) };
+            _cardTitle.normal.textColor = new Color(0.62f, 0.78f, 1f);
             _grade = new GUIStyle(_title) { fontSize = 28, alignment = TextAnchor.MiddleRight };
             _tabOn = new GUIStyle(GUI.skin.label) { fontSize = 13, fontStyle = FontStyle.Bold, richText = true, alignment = TextAnchor.MiddleCenter, padding = new RectOffset(12, 12, 6, 6) };
             _tabOn.normal.textColor = Color.white; _tabOn.normal.background = _tabBg;
@@ -231,33 +237,79 @@ namespace BaseAnalytics
             GUILayout.Space(8);
         }
 
+        // --- Cards -------------------------------------------------------------
+        // Each section of a tab sits in its own inset box with a coloured header, so
+        // the panel reads as a set of cards instead of one long block of text.
+
+        /// <summary>Open a full-width card with a header. Pair with EndCard().</summary>
+        void BeginCard(string header, string headerColor = null)
+        {
+            GUILayout.BeginVertical(_card);
+            if (!string.IsNullOrEmpty(header))
+                GUILayout.Label(headerColor == null ? header : $"<color={headerColor}>{header}</color>", _cardTitle);
+        }
+
+        /// <summary>Open a fixed-width card (used for the two-column stat rows).</summary>
+        void BeginCard(string header, float width, string headerColor = null)
+        {
+            GUILayout.BeginVertical(_card, GUILayout.Width(width));
+            if (!string.IsNullOrEmpty(header))
+                GUILayout.Label(headerColor == null ? header : $"<color={headerColor}>{header}</color>", _cardTitle);
+        }
+
+        void EndCard()
+        {
+            GUILayout.EndVertical();
+            GUILayout.Space(7);
+        }
+
+        // Half-width for the two-column stat row (panel inner width ≈ 444, minus the gap).
+        const float HalfCard = 215f;
+
         void DrawOverview(BaseState st, Snapshot s)
         {
+            // Power card (full width: it carries the verdict line).
             float used = 0, generated = 0, stored = 0, cap = 0, rate = 0;
             foreach (var p in s.Power) { used += p.UsedW; generated += p.GeneratedW; stored += p.StoredJ; cap += p.CapacityJ; rate += p.BatteryRateW; }
             var batt = cap > 0 ? $" · batteries {stored / cap * 100:0}%{(rate < -1 ? $" (empty in {AlertEngine.FormatMinutes(stored / -rate / 60f)})" : rate > 1 ? " charging" : "")}" : "";
-            GUILayout.Label($"<b>Power</b>  {Watts(used)} used · {Watts(generated)} generated{batt}", _text);
             var verdict = PowerDiagnosis.Overall(s);
             var vColor = verdict.Status == PowerStatus.Shortage ? "#ff6b6b"
                 : verdict.Status == PowerStatus.Deficit ? "#ff9a4d"
                 : verdict.Status == PowerStatus.OnBatteries ? "#ffc04d" : "#5ee38b";
+            BeginCard("POWER");
+            GUILayout.Label($"{Watts(used)} used · {Watts(generated)} generated{batt}", _text);
             GUILayout.Label($"<color={vColor}>{verdict.Text}</color>", _hint);
+            EndCard();
 
+            // Two-column stat row: Air | Pipes.
             int habitats = 0; float o2 = 0, temp = 0;
             foreach (var r in s.Rooms) if (r.IsHabitat) { habitats++; o2 += r.O2KPa; temp += r.TempK - K; }
-            GUILayout.Label(habitats > 0
-                ? $"<b>Air</b>  {habitats} breathable room(s) of {s.Rooms.Count} · avg O2 {o2 / habitats:0.0} kPa · {temp / habitats:0} °C"
-                : $"<b>Air</b>  {s.Rooms.Count} room(s), none breathable", _text);
-
             int stressed = 0, burst = 0;
             foreach (var n in s.Pipes) { stressed += n.Stressed; burst += n.Burst; }
-            GUILayout.Label($"<b>Pipes</b>  {s.Pipes.Count} network(s) · {stressed} under strain · {burst} burst", _text);
+            GUILayout.BeginHorizontal();
+            BeginCard("AIR", HalfCard);
+            if (habitats > 0)
+            {
+                GUILayout.Label($"{habitats} breathable of {s.Rooms.Count}", _text);
+                GUILayout.Label($"avg O2 {o2 / habitats:0.0} kPa · {temp / habitats:0} °C", _small);
+            }
+            else GUILayout.Label($"{s.Rooms.Count} room(s), none breathable", _text);
+            GUILayout.EndVertical();
+            GUILayout.Space(7);
+            BeginCard("PIPES", HalfCard);
+            GUILayout.Label($"{s.Pipes.Count} network(s)", _text);
+            GUILayout.Label($"<color={(stressed > 0 ? "#ffc04d" : "#8b97a8")}>{stressed} strained</color> · <color={(burst > 0 ? "#ff6b6b" : "#8b97a8")}>{burst} burst</color>", _small);
+            GUILayout.EndVertical();
+            GUILayout.EndHorizontal();
+            GUILayout.Space(7);
 
+            // You / Needs card.
             var pl = s.Player;
             if (pl.Present && !pl.Dead)
             {
+                BeginCard("YOU");
                 var suit = pl.HasSuit ? $" · suit air {(pl.SuitAirKPa >= 0 ? $"{pl.SuitAirKPa:0} kPa" : "none")} · suit battery {(pl.SuitBattery >= 0 ? $"{pl.SuitBattery * 100:0}%" : "none")}" : "";
-                GUILayout.Label($"<b>You</b>  food {pl.Food * 100:0}% · water {pl.Water * 100:0}% · health {pl.Health * 100:0}%{suit}", _text);
+                GUILayout.Label($"food {pl.Food * 100:0}% · water {pl.Water * 100:0}% · health {pl.Health * 100:0}%{suit}", _text);
                 if (st.Needs.Count > 0)
                 {
                     var parts = new List<string>();
@@ -269,20 +321,28 @@ namespace BaseAnalytics
                         var col = n.Status == "bad" ? "#ff6b6b" : n.Status == "warn" ? "#ffc04d" : "#c8d2de";
                         parts.Add($"{n.Label.ToLowerInvariant()} <color={col}>{v}</color>");
                     }
-                    GUILayout.Label("<b>Needs</b>  " + string.Join(" · ", parts), _text);
+                    GUILayout.Label(string.Join(" · ", parts), _small);
                 }
+                EndCard();
             }
-            if (s.Weather.Scheduled || s.Weather.Running)
-                GUILayout.Label($"<b>Weather</b>  {s.Weather.State}{(s.Weather.Running ? "" : $" in {AlertEngine.FormatMinutes(s.Weather.SecondsUntil / 60f)}")}", _text);
 
-            Divider();
+            if (s.Weather.Scheduled || s.Weather.Running)
+            {
+                BeginCard("WEATHER");
+                GUILayout.Label($"{s.Weather.State}{(s.Weather.Running ? "" : $" in {AlertEngine.FormatMinutes(s.Weather.SecondsUntil / 60f)}")}", _text);
+                EndCard();
+            }
+
+            // Fix now card.
             if (st.FixNow.Count == 0)
             {
-                GUILayout.Label("<color=#5ee38b><b>Fix now:</b> nothing, all good.</color>", _text);
+                BeginCard("FIX NOW", "#5ee38b");
+                GUILayout.Label("<color=#5ee38b>Nothing, all good.</color>", _text);
+                EndCard();
             }
             else
             {
-                GUILayout.Label($"<b>Fix now</b>  <color=#8b97a8>({st.Alerts.Count} alert{(st.Alerts.Count == 1 ? "" : "s")}{(Plugin.WebEnabled.Value ? " · stuck? \"Fix me\" on the dashboard" : "")})</color>", _text);
+                BeginCard($"FIX NOW  <color=#8b97a8>({st.Alerts.Count} alert{(st.Alerts.Count == 1 ? "" : "s")}{(Plugin.WebEnabled.Value ? " · stuck? \"Fix me\" on the dashboard" : "")})</color>");
                 for (var i = 0; i < st.FixNow.Count && i < MaxPanelFix; i++)
                 {
                     var f = st.FixNow[i];
@@ -292,13 +352,16 @@ namespace BaseAnalytics
                     if (f.HasPos)
                         GUILayout.Label($"<color=#4fc3f7>where:</color> {Where.Describe(f.Pos, s.Player)}{(f.Places > 1 ? $" (first of {f.Places})" : "")}", _small);
                 }
+                EndCard();
             }
+
+            // Build next card.
             if (st.BuildNext.Count > 0)
             {
-                GUILayout.Space(4);
-                GUILayout.Label("<b>Build next</b>", _text);
+                BeginCard("BUILD NEXT", "#7fb8ff");
                 for (var i = 0; i < st.BuildNext.Count && i < MaxPanelBuild; i++)
                     GUILayout.Label($"<color=#7fb8ff>+</color> {st.BuildNext[i].Title}", _text);
+                EndCard();
             }
         }
 
@@ -317,62 +380,90 @@ namespace BaseAnalytics
                 var col = v.Status == PowerStatus.Shortage ? "#ff6b6b"
                     : v.Status == PowerStatus.Deficit ? "#ff9a4d"
                     : v.Status == PowerStatus.OnBatteries ? "#ffc04d" : "#5ee38b";
-                GUILayout.Label($"<b>{PowerDiagnosis.NetName(p)}</b>", _text);
+                BeginCard(PowerDiagnosis.NetName(p));
                 var life = p.BatteryRateW < -1 ? $" · empty in {AlertEngine.FormatMinutes(p.StoredJ / -p.BatteryRateW / 60f)}"
                     : p.BatteryRateW > 1 ? " · charging" : "";
                 var battpct = p.CapacityJ > 0 ? $"{p.StoredRatio * 100:0}%" : "none";
-                GUILayout.Label($"  {Watts(p.UsedW)} used · {Watts(p.GeneratedW)} generated · batt {battpct}{life}", _small);
+                GUILayout.Label($"{Watts(p.UsedW)} used · {Watts(p.GeneratedW)} generated · batt {battpct}{life}", _small);
                 if (p.SolarPanels > 0)
-                    GUILayout.Label($"  solar {p.SolarPanels} panel(s), {p.StormProofPanels} storm-proof · {Watts(p.SolarW)} now", _small);
+                    GUILayout.Label($"solar {p.SolarPanels} panel(s), {p.StormProofPanels} storm-proof · {Watts(p.SolarW)} now", _small);
                 if (p.CableLimitW > 0)
                 {
                     var ccol = p.CableUse >= 0.95f ? "#ff6b6b" : p.CableUse >= 0.8f ? "#ffc04d" : "#8b97a8";
-                    GUILayout.Label($"  <color={ccol}>cables at {p.CableUse * 100:0}% of limit</color>", _small);
+                    GUILayout.Label($"<color={ccol}>cables at {p.CableUse * 100:0}% of limit</color>", _small);
                 }
-                GUILayout.Label($"  <color={col}>{v.Text}</color>", _hint);
-                GUILayout.Space(3);
+                GUILayout.Label($"<color={col}>{v.Text}</color>", _hint);
+                EndCard();
             }
         }
 
         void DrawLife(BaseState st, Snapshot s)
         {
+            // Rooms card.
             if (s.Rooms.Count == 0)
             {
+                BeginCard("ROOMS");
                 GUILayout.Label("No sealed rooms yet. Seal a room and pressurise it to make it breathable.", _text);
+                EndCard();
             }
             else
             {
-                GUILayout.Label($"<b>Rooms</b>  ({s.Rooms.Count})", _text);
+                BeginCard($"ROOMS  <color=#8b97a8>({s.Rooms.Count})</color>");
                 var shown = 0;
                 foreach (var r in s.Rooms)
                 {
                     if (shown++ >= 6) { GUILayout.Label($"<color=#8b97a8>+{s.Rooms.Count - 6} more on the web dashboard</color>", _small); break; }
                     var o2pct = r.PressureKPa > 0 ? r.O2KPa / r.PressureKPa * 100 : 0;
                     var col = r.Fire ? "#ff6b6b" : r.IsHabitat ? "#5ee38b" : "#ffc04d";
-                    GUILayout.Label($"  <color={col}>•</color> {r.PressureKPa:0} kPa · O2 {o2pct:0}% · CO2 {r.CO2KPa:0.0} kPa · {r.TempK - K:0} °C{(r.Fire ? "  <color=#ff6b6b>FIRE</color>" : "")}", _small);
+                    GUILayout.Label($"<color={col}>•</color> {r.PressureKPa:0} kPa · O2 {o2pct:0}% · CO2 {r.CO2KPa:0.0} kPa · {r.TempK - K:0} °C{(r.Fire ? "  <color=#ff6b6b>FIRE</color>" : "")}", _small);
                 }
+                EndCard();
             }
 
+            // Pipes + Plants, two columns.
             int stressed = 0, burst = 0;
             foreach (var n in s.Pipes) { stressed += n.Stressed; burst += n.Burst; }
-            GUILayout.Label($"<b>Pipes</b>  {s.Pipes.Count} network(s) · {stressed} strained · {burst} burst", _text);
-            GUILayout.Label($"<b>Plants</b>  {s.Plants.Count} growing", _text);
+            GUILayout.BeginHorizontal();
+            BeginCard("PIPES", HalfCard);
+            GUILayout.Label($"{s.Pipes.Count} network(s)", _text);
+            GUILayout.Label($"<color={(stressed > 0 ? "#ffc04d" : "#8b97a8")}>{stressed} strained</color> · <color={(burst > 0 ? "#ff6b6b" : "#8b97a8")}>{burst} burst</color>", _small);
+            GUILayout.EndVertical();
+            GUILayout.Space(7);
+            BeginCard("PLANTS", HalfCard);
+            GUILayout.Label($"{s.Plants.Count} growing", _text);
+            GUILayout.EndVertical();
+            GUILayout.EndHorizontal();
+            GUILayout.Space(7);
 
+            // Devices card.
             var bad = new List<string>(); var badCount = 0;
             foreach (var d in s.Devices) if (d.Error || d.Broken) { badCount++; if (bad.Count < 5) bad.Add(d.Name); }
-            if (badCount == 0) GUILayout.Label("<b>Devices</b>  <color=#5ee38b>all healthy</color>", _text);
-            else GUILayout.Label($"<b>Devices</b>  <color=#ff9a4d>{badCount} need attention</color>: {string.Join(", ", bad)}", _text);
+            BeginCard("DEVICES");
+            if (badCount == 0) GUILayout.Label("<color=#5ee38b>All healthy</color>", _text);
+            else GUILayout.Label($"<color=#ff9a4d>{badCount} need attention</color>: {string.Join(", ", bad)}", _text);
+            EndCard();
         }
 
         void DrawDiagnostics(BaseState st, Snapshot s)
         {
             var checks = Diagnostics.Run(s, st.Alerts);
-            if (checks.Count == 0) { GUILayout.Label("No checks to run yet.", _text); return; }
-            string group = null; var shown = 0;
+            if (checks.Count == 0) { BeginCard("DIAGNOSTICS"); GUILayout.Label("No checks to run yet.", _text); EndCard(); return; }
+            string group = null; var shown = 0; var open = false;
             foreach (var c in checks)
             {
-                if (shown++ >= 16) { GUILayout.Label($"<color=#8b97a8>+{checks.Count - 16} more in the web Diagnostics tab</color>", _small); break; }
-                if (c.Group != group) { group = c.Group; GUILayout.Label($"<b>{group}</b>", _text); }
+                if (shown++ >= 16)
+                {
+                    if (open) EndCard();
+                    GUILayout.Label($"<color=#8b97a8>+{checks.Count - 16} more in the web Diagnostics tab</color>", _small);
+                    return;
+                }
+                if (c.Group != group)
+                {
+                    if (open) EndCard();
+                    group = c.Group;
+                    BeginCard(group.ToUpperInvariant());
+                    open = true;
+                }
                 string g, col;
                 switch (c.Status)
                 {
@@ -381,8 +472,9 @@ namespace BaseAnalytics
                     case CheckStatus.Pass: g = "✔"; col = "#5ee38b"; break;
                     default: g = "•"; col = "#7fb8ff"; break;
                 }
-                GUILayout.Label($"  <color={col}>{g}</color> {c.Title}", _small);
+                GUILayout.Label($"<color={col}>{g}</color> {c.Title}", _small);
             }
+            if (open) EndCard();
         }
 
         /// <summary>
