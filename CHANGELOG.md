@@ -22,6 +22,9 @@ All notable changes to Base Analytics. Versions follow `mod/About/About.xml`.
 - **F8 panel:** a new Needs line with the same values in short form.
 - **Overview:** "Air around you" now shows the air outside your suit (it showed the air inside your helmet), and a Helmet open/closed line.
 - `/api/state` gains `needs`, `body` and `supplies`.
+- **Tabbed in-game panel:** the F8 dashboard is split into Overview, Power, Life support and Diagnostics tabs. F9 steps forward, F7 steps back, and while the panel is open the cursor is freed so the tabs are clickable (it registers as a game modal, like Stationpedia). Each tab is laid out as outlined cards with room to breathe, instead of one dense column.
+- **Planet-aware solar advice:** "Build solar panels" only says *storm-proof* on worlds whose weather actually damages exposed panels (Mars dust, Europa snow, Vulcan ash/fire, Venus). On the Moon — whose SolarStorm does no damage — it just says regular panels are fine out in the open, and the solar diagnostic passes instead of warning. `/api/state` weather gains `worldHasStorms`.
+- **Interactive base blueprints** (`blueprints/`): a self-served live dashboard plus a multi-planet beginner base guide (Moon, Mars, Europa, Vulcan, Mimas, Venus) with an opt-in reveal so it never spoils the game. Run `python blueprints/serve.py`.
 
 ## 1.2.0
 
