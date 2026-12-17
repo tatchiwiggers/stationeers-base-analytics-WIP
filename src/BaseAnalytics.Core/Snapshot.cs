@@ -324,8 +324,13 @@ namespace BaseAnalytics.Core
     public sealed class WeatherInfo
     {
         public string State = "None";
-        /// <summary>True on worlds that can have storms (Mars, Venus, Vulcan…); false on airless bodies (Moon, Mimas).</summary>
-        public bool WorldHasWeather;
+        /// <summary>
+        /// True only when this world has a weather event that actually damages exposed things
+        /// (Mars dust storms, Europa snow, Vulcan ash/fire, Venus storms). False when the world's
+        /// only weather is harmless — e.g. the Moon's SolarStorm (DamageMultiplier 0) — or none at all,
+        /// so there's no reason to suggest storm-proof panels.
+        /// </summary>
+        public bool WorldHasStorms;
         public bool Scheduled;
         public bool Running;
         /// <summary>Seconds until the event starts (negative once running).</summary>
