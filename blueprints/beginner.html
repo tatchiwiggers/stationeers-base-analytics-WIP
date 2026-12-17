@@ -13,11 +13,12 @@
   *{box-sizing:border-box}
   body{margin:0;background:radial-gradient(1200px 700px at 70% -10%, #15202c 0%, var(--bg) 55%);
     color:var(--text);font:15px/1.5 "Segoe UI",system-ui,sans-serif;min-height:100vh}
-  header{padding:22px 26px 14px;border-bottom:1px solid var(--line)}
+  header{padding:22px 0 14px;border-bottom:1px solid var(--line)}
+  .hwrap{max-width:1080px;margin:0 auto;padding:0 26px}
   h1{margin:0;font-size:22px;letter-spacing:.3px}
   h1 .hl{color:var(--amber)}
   .sub{color:var(--dim);margin-top:4px;font-size:13.5px;max-width:760px}
-  .main{padding:20px 26px 48px;max-width:1280px}
+  .main{padding:20px 26px 48px;max-width:1080px;margin:0 auto}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
   .card h2{margin:0 0 4px;font-size:14px;letter-spacing:.5px;text-transform:uppercase;color:var(--amber2)}
   .card .hint{color:var(--dim);font-size:12.5px;margin-bottom:12px}
@@ -93,10 +94,12 @@
 </head>
 <body>
 <header>
-  <h1>🛰️ Stationeers — <span class="hl">Beginner Base</span> Blueprint</h1>
-  <div class="sub">A suggested starter base for whichever world you're landing on. Pick your planet, then
-    choose to reveal the plan — it stays hidden until you ask, so it never spoils the game for players who'd
-    rather work it out themselves.</div>
+  <div class="hwrap">
+    <h1>🛰️ Stationeers — <span class="hl">Beginner Base</span> Blueprint</h1>
+    <div class="sub">A suggested starter base for whichever world you're landing on. Pick your planet, then
+      choose to reveal the plan — it stays hidden until you ask, so it never spoils the game for players who'd
+      rather work it out themselves.</div>
+  </div>
 </header>
 
 <div class="main">
