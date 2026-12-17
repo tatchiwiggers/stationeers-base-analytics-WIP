@@ -2,6 +2,13 @@
 
 All notable changes to Base Analytics. Versions follow `mod/About/About.xml`.
 
+## 1.3.1
+
+**Docs accuracy pass — no gameplay changes.**
+
+- README now documents the **tabbed F8 panel** (Overview, Power, Life support, Diagnostics) with **F9**/**F7** to step between tabs and a freed cursor for clicking, replacing the old single-panel description.
+- Corrected the version shown in the README header and the example startup log to match the mod.
+
 ## 1.3.0
 
 **How long can I last? Air, food and water in days, so you can relax.**

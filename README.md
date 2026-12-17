@@ -3,7 +3,7 @@
 **A friendly mentor for new Stationeers players.** Base Analytics watches your base while you play. It tells you what's going wrong, why, what to fix first, what to build next and how to build it, without playing the game for you and without spoiling the fun of figuring things out.
 
 > Stationeers mod · Windows · single player · by **tatchiwiggers**
-> Current version: **1.3.0**
+> Current version: **1.3.1**
 
 ---
 
@@ -378,7 +378,7 @@ Start with the log: almost every problem shows up there.
 A healthy start looks like this:
 
 ```
-[BaseAnalytics] v1.3.0 loaded
+[BaseAnalytics] v1.3.1 loaded
 [BaseAnalytics] dashboard at http://localhost:8780/
 [BaseAnalytics] catalog: ... items from game data
 [BaseAnalytics] facts: ... kits, ... solar panels (... storm-proof), ... windows (...), cable limits ...
