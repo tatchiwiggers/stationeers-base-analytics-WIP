@@ -287,11 +287,12 @@ namespace BaseAnalytics.Core
                     Invariant($"Your drinking water is only what you started with (about {waterDays:0} days left). Ice melts into water, and machines can bottle it for you: search the How-to tab when you're ready.")));
             }
 
-            // Power: generation. Only mention storm-proofing on worlds that actually have storms
-            // (airless bodies like the Moon and Mimas never do, so there a regular panel is fine).
+            // Power: generation. Only mention storm-proofing where the weather can actually damage
+            // panels (Mars/Europa/Vulcan/Venus). The Moon's SolarStorm does no damage, so there a
+            // regular panel is fine out in the open.
             if (solarPanels == 0 && (deficit || generated < baseDemand))
             {
-                var hasStorms = s.Weather.WorldHasWeather;
+                var hasStorms = s.Weather.WorldHasStorms;
                 var title = hasStorms ? "Build storm-proof solar panels" : "Build solar panels";
                 var stormNote = hasStorms
                     ? " This world has storms that damage exposed panels: use heavy (storm-resistant) panels or shelter them."

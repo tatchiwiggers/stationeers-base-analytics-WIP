@@ -10,7 +10,7 @@ namespace BaseAnalytics.Tests
         static Snapshot RealBase(bool withFiltration = true)
         {
             var s = new Snapshot { SimTime = 100, SunUp = false, DayLengthSeconds = 1200 };
-            s.Weather.WorldHasWeather = true; // a world with storms (and wind), e.g. Mars
+            s.Weather.WorldHasStorms = true; // a world with storms (and wind), e.g. Mars
             s.Rooms.Add(new RoomInfo { Id = 2, Cells = 15, PressureKPa = 75.6f, O2KPa = 61.3f, CO2KPa = 8.9f, TempK = 297 });
             s.Rooms.Add(new RoomInfo { Id = 3, Cells = 22, PressureKPa = 2.2f, TempK = 230 });
 
@@ -70,10 +70,10 @@ namespace BaseAnalytics.Tests
         }
 
         [Fact]
-        public void Solar_suggestion_drops_storm_wording_on_airless_worlds()
+        public void Solar_suggestion_drops_storm_wording_without_damaging_weather()
         {
             var s = RealBase();
-            s.Weather.WorldHasWeather = false; // e.g. the Moon: no storms
+            s.Weather.WorldHasStorms = false; // e.g. the Moon: only a harmless (0-damage) SolarStorm
             var b = NextSteps.BuildNext(s);
             var solar = b.Single(x => x.Title.StartsWith("Build solar"));
             Assert.Equal("Build solar panels", solar.Title);
@@ -124,7 +124,7 @@ namespace BaseAnalytics.Tests
         static Snapshot FreshStart()
         {
             var s = new Snapshot { SunUp = true, DayLengthSeconds = 1200 };
-            s.Weather.WorldHasWeather = true; // a world with storms, e.g. Mars
+            s.Weather.WorldHasStorms = true; // a world with storms, e.g. Mars
             s.Player = new PlayerInfo { Present = true, HasSuit = true, Food = 1, Water = 1 };
             s.Body = new BodyInfo { Known = true, O2MolPerSec = 0.0192f, SuitO2Mol = 100, WaterBarsPerSec = 0.0005f, FoodBarsPerSec = 1f / 3600f };
             s.Supplies = new SupplyInfo { Scanned = true, O2Mol = 2500, O2Tanks = 1, WaterBars = 6, FoodBars = 17 };

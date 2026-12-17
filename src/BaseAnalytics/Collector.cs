@@ -692,11 +692,27 @@ namespace BaseAnalytics
         {
             var w = s.Weather;
             w.State = WeatherManager.WeatherState.ToString();
-            w.WorldHasWeather = WeatherManager.WorldHasWeather;
+            w.WorldHasStorms = WorldHasDamagingWeather();
             w.Scheduled = WeatherManager.IsWeatherEventScheduled;
             w.Running = WeatherManager.IsWeatherEventRunning;
             if (w.Scheduled) w.SecondsUntil = WeatherManager.GetSecondsWhenNextWeatherEventIsActive();
             w.LengthSeconds = WeatherManager.WeatherEventLength;
+        }
+
+        /// <summary>
+        /// True when the current world has a weather event that actually damages exposed things.
+        /// WeatherManager.WorldHasWeather is not enough: the Moon has a SolarStorm event, but its
+        /// DamageMultiplier is 0, so panels left outside are never harmed. We only want to push
+        /// storm-proofing on worlds whose weather can damage (Mars/Europa/Vulcan/Venus).
+        /// </summary>
+        static bool WorldHasDamagingWeather()
+        {
+            var ws = WorldSetting.Current;
+            var events = ws?.WeatherEvents;
+            if (events == null) return false;
+            foreach (var e in events)
+                if (e?.WeatherDamageMultiplier != null && e.WeatherDamageMultiplier.Value > 0f) return true;
+            return false;
         }
     }
 }
