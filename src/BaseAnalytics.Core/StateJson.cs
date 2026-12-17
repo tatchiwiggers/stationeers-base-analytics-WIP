@@ -179,7 +179,7 @@ namespace BaseAnalytics.Core
             w.EndArray();
 
             var we = s.Weather;
-            w.Name("weather").BeginObject().Prop("state", we.State).Prop("worldHasWeather", we.WorldHasWeather).Prop("scheduled", we.Scheduled).Prop("running", we.Running)
+            w.Name("weather").BeginObject().Prop("state", we.State).Prop("worldHasStorms", we.WorldHasStorms).Prop("scheduled", we.Scheduled).Prop("running", we.Running)
                 .Prop("secondsUntil", we.SecondsUntil, 0).Prop("length", we.LengthSeconds, 0).EndObject();
 
             w.Name("readErrors").BeginArray();
