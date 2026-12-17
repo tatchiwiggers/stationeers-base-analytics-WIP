@@ -3,7 +3,7 @@
 **A friendly mentor for new Stationeers players.** Base Analytics watches your base while you play. It tells you what's going wrong, why, what to fix first, what to build next and how to build it, without playing the game for you and without spoiling the fun of figuring things out.
 
 > Stationeers mod · Windows · single player · by **tatchiwiggers**
-> Current version: **1.2.0**
+> Current version: **1.3.0**
 
 ---
 
@@ -164,14 +164,18 @@ Then open <http://localhost:8071/> and <http://localhost:8071/beginner.html>. Se
 
 ### In-game panel (F8) and pop-ups
 
-The panel shows:
+The panel is split into four tabs — **Overview, Power, Life support, Diagnostics** — laid out as cards. Press **F8** to open or close it; **F9** steps to the next tab and **F7** steps back. While it's open the cursor is freed, so you can also click the tabs with the mouse.
+
+The **Overview** tab shows:
 
 - **Score and grade:** your base health from 0 to 100 (A ≥ 90, B ≥ 75, C ≥ 60, D ≥ 40, F below). Every active problem lowers it; critical problems lower it most.
 - **Power:** watts used vs generated, battery level, and a one-line verdict (see [Power](#dashboard-power) for what each verdict means).
-- **Rooms, pipes, you, weather:** one line each.
+- **Air, pipes, you, weather:** a card each.
 - **Fix now:** your top five actions, numbered by urgency, each with a short reason and **where** it is ("where: 12 m south-west of you").
 - **Build next:** your top three suggestions for growing the base.
 - The dashboard address, as a reminder.
+
+The **Power**, **Life support** and **Diagnostics** tabs mirror the matching [web dashboard](#guide-to-every-screen) tabs in a compact, in-game form.
 
 **Pop-ups** appear in the corner when a new problem starts. They disappear after a few seconds and never block your controls. You can turn them off or change how long they stay in [Settings](#settings).
 
@@ -374,7 +378,7 @@ Start with the log: almost every problem shows up there.
 A healthy start looks like this:
 
 ```
-[BaseAnalytics] v1.2.0 loaded
+[BaseAnalytics] v1.3.0 loaded
 [BaseAnalytics] dashboard at http://localhost:8780/
 [BaseAnalytics] catalog: ... items from game data
 [BaseAnalytics] facts: ... kits, ... solar panels (... storm-proof), ... windows (...), cable limits ...
