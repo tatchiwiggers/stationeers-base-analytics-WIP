@@ -692,6 +692,7 @@ namespace BaseAnalytics
         {
             var w = s.Weather;
             w.State = WeatherManager.WeatherState.ToString();
+            w.Name = CurrentEventName();
             w.WorldHasStorms = WorldHasDamagingWeather();
             w.Scheduled = WeatherManager.IsWeatherEventScheduled;
             w.Running = WeatherManager.IsWeatherEventRunning;
@@ -713,6 +714,19 @@ namespace BaseAnalytics
             foreach (var e in events)
                 if (e?.WeatherDamageMultiplier != null && e.WeatherDamageMultiplier.Value > 0f) return true;
             return false;
+        }
+
+        /// <summary>
+        /// The specific name of the current/scheduled weather event (e.g. "SolarStorm"), or "" if none.
+        /// WeatherManager.WeatherState collapses every storm to a generic "Storm", so we read the name
+        /// off CurrentWeatherEvent: its localized Name if set, otherwise its raw Id.
+        /// </summary>
+        static string CurrentEventName()
+        {
+            var ev = WeatherManager.CurrentWeatherEvent;
+            if (ev == null) return "";
+            string name = ev.Name;                                   // implicit → localized display string
+            return string.IsNullOrWhiteSpace(name) ? (ev.Id ?? "") : name;
         }
     }
 }

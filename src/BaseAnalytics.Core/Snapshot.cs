@@ -325,6 +325,12 @@ namespace BaseAnalytics.Core
     {
         public string State = "None";
         /// <summary>
+        /// The specific weather event's name (e.g. "SolarStorm", "MarsDustStorm"). The game's
+        /// <see cref="State"/> collapses every non-rain/snow event to a generic "Storm", so this is
+        /// what tells the player which one it actually is. Empty when there's no event.
+        /// </summary>
+        public string Name = "";
+        /// <summary>
         /// True only when this world has a weather event that actually damages exposed things
         /// (Mars dust storms, Europa snow, Vulcan ash/fire, Venus storms). False when the world's
         /// only weather is harmless — e.g. the Moon's SolarStorm (DamageMultiplier 0) — or none at all,
@@ -336,5 +342,9 @@ namespace BaseAnalytics.Core
         /// <summary>Seconds until the event starts (negative once running).</summary>
         public float SecondsUntil;
         public float LengthSeconds;
+
+        /// <summary>Best human label for the event: its specific name if known, else the generic state
+        /// with the "Scheduled" suffix stripped (so "StormScheduled" reads as "Storm").</summary>
+        public string Display => string.IsNullOrEmpty(Name) ? State.Replace("Scheduled", "") : Name;
     }
 }

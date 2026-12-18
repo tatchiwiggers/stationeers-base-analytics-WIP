@@ -348,7 +348,7 @@ namespace BaseAnalytics
             if (s.Weather.Scheduled || s.Weather.Running)
             {
                 BeginCard("WEATHER");
-                GUILayout.Label($"{s.Weather.State}{(s.Weather.Running ? "" : $" in {AlertEngine.FormatMinutes(s.Weather.SecondsUntil / 60f)}")}", _text);
+                GUILayout.Label($"{s.Weather.Display}{(s.Weather.Running ? " (now)" : $" in {AlertEngine.FormatMinutes(s.Weather.SecondsUntil / 60f)}")}", _text);
                 EndCard();
             }
 

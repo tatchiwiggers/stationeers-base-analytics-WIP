@@ -363,7 +363,8 @@ function render(s) {
 
   const we = s.weather;
   const dayPos = Math.round(w.timeOfDay * 100);
-  const weatherText = we.running ? `<span class="warn">${esc(we.state)} now</span>` : we.scheduled ? `<span class="warn">${esc(we.state.replace("Scheduled", ""))} in ${mins(we.secondsUntil / 60)}</span>` : "clear";
+  const weLabel = we.display || we.state.replace("Scheduled", "");
+  const weatherText = we.running ? `<span class="warn">${esc(weLabel)} now</span>` : we.scheduled ? `<span class="warn">${esc(weLabel)} in ${mins(we.secondsUntil / 60)}</span>` : "clear";
   $("worldkv").innerHTML = [
     ["Planet", esc(w.planet)], ["Day", w.day], ["Time of day", `${dayPos}% (${w.sunUp ? "sun up" : "sun down"})`],
     ["Day length", mins(w.dayLength / 60)], ["Weather", weatherText], ["Rooms", s.rooms.length],

@@ -318,10 +318,10 @@ namespace BaseAnalytics.Core
             if (!_s.StormAlerts) return;
             var w = snap.Weather;
             if (w.Running)
-                Add(list, "weather.running", Severity.Warning, "Weather", $"{w.State} in progress",
+                Add(list, "weather.running", Severity.Warning, "Weather", $"{w.Display} in progress",
                     "Stay inside. Storms block solar power and can damage exposed things.", null, 0);
             else if (w.Scheduled)
-                Add(list, "weather.scheduled", Severity.Info, "Weather", $"{w.State.Replace("Scheduled", "")} coming in {FormatMinutes(w.SecondsUntil / 60f)}",
+                Add(list, "weather.scheduled", Severity.Info, "Weather", $"{w.Display} coming in {FormatMinutes(w.SecondsUntil / 60f)}",
                     "Charge batteries, head inside and close up before it hits.", null, 0);
         }
 
